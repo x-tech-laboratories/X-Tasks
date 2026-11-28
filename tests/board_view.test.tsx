@@ -84,6 +84,20 @@ describe('tag_columns', () => {
     ])
   })
 
+  test('gives columns only to tags down to the level, with deeper tags under their parent', () => {
+    const shelf = make_tag({ id: 'shelf', group_id: 'projects', name: 'Shelf', parent_id: 'kitchen' })
+    const nested_tags = [...tags, shelf]
+    const at_shelf = make_task({ id: 'at_shelf', tag_ids: ['shelf'] })
+
+    const columns = tag_columns([node_of(at_shelf)], projects, nested_tags, (task) => nested_tags.filter((tag) => task.tag_ids.includes(tag.id)), 1)
+
+    expect(columns.map((column) => [column.id, column.nodes.map((node) => node.task.id)])).toEqual([
+      ['kitchen', ['at_shelf']],
+      ['garden', []],
+      [NO_TAG_COLUMN, []]
+    ])
+  })
+
   test('refuses drops when the group is a filter group', () => {
     const columns = tag_columns([], filters, tags, tags_of)
 

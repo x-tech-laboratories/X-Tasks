@@ -7,7 +7,7 @@ import { Board, type BoardColumn as WidgetColumn } from '@x-tech-laboratories/x-
 import { task_date_of } from '@shared/schedule'
 import type { Tag, TagGroup, Task } from '@shared/tasks'
 import { group_by_date, type ShownRange } from './dates'
-import { in_tree_order } from '@x-tech-laboratories/x-libs/web/tree'
+import { heading_ids, heading_tags } from './grouping'
 import { TagChip } from './TagChip'
 import { click_task, open_task_menu, type TaskActions } from './TaskItem'
 import { tag_color_style, tag_path, with_icon, type TaskNode } from './views'
@@ -27,15 +27,14 @@ export const DONE_COLUMN = 'done'
 export const NO_TAG_COLUMN = 'none'
 export const OVERDUE_COLUMN = 'overdue'
 
-// Every tag of the group gets a column, even an empty one to drop into, with tasks holding none of them last.
-export function tag_columns(nodes: TaskNode[], tag_group: TagGroup, tags: Tag[], tags_of: (task: Task) => Tag[]): BoardColumn[] {
-  const group_tags = in_tree_order(tags.filter((tag) => tag.group_id === tag_group.id))
-  const columns = group_tags.map((tag): BoardColumn => ({ id: tag.id, label: with_icon(tag, tag_path(tag, tags)), nodes: [], accepts_drop: !tag_group.is_rule }))
+// Every tag of the group down to the level gets a column, even an empty one to drop into, with tasks holding none of them last.
+export function tag_columns(nodes: TaskNode[], tag_group: TagGroup, tags: Tag[], tags_of: (task: Task) => Tag[], level = 1): BoardColumn[] {
+  const columns = heading_tags(tag_group, tags, level).map((tag): BoardColumn => ({ id: tag.id, label: with_icon(tag, tag_path(tag, tags)), nodes: [], accepts_drop: !tag_group.is_rule }))
   const untagged: BoardColumn = { id: NO_TAG_COLUMN, label: `No ${tag_group.name}`, nodes: [], accepts_drop: !tag_group.is_rule }
 
   for (const node of nodes) {
-    const tag_ids = new Set(tags_of(node.task).map((tag) => tag.id))
-    const held = columns.filter((column) => tag_ids.has(column.id))
+    const held_ids = heading_ids(tags_of(node.task), tag_group, tags, level)
+    const held = columns.filter((column) => held_ids.has(column.id))
     for (const column of held.length > 0 ? held : [untagged]) column.nodes.push(node)
   }
   return [...columns, untagged]
