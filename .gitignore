@@ -8,3 +8,4 @@ result-*
 *.tsbuildinfo
 dev-data/
 password.hash
+android/

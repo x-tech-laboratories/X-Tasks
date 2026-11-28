@@ -1,7 +1,7 @@
-import { format_local } from '@x-tech-laboratories/x-libs/dates'
-import { all_of, any_of, empty_quick_add, finished_quick_add, group_named, name_key, none_of, tag_query, tags_named, text_query, with_date, with_problem, with_tag, with_tag_named } from './building'
-import { add_days, day_of, read_task_date, today_of, VALUE_DATE_OPTIONS } from './dates'
-import type { DateField, DayRelation, QuickAdd, SearchQuery, Syntax, SyntaxContext, TextMatch } from './types'
+import { format_local } from '@x-tech-laboratories/x-app/dates'
+import { all_of, any_of, empty_quick_add, finished_quick_add, group_named, name_key, none_of, tag_query, tags_named, text_query, with_date, with_problem, with_tag, with_tag_named } from './building.ts'
+import { add_days, day_of, read_task_date, today_of, VALUE_DATE_OPTIONS } from './dates.ts'
+import type { DateField, DayRelation, QuickAdd, SearchQuery, Syntax, SyntaxContext, TextMatch } from './types.ts'
 
 // ============================================================================
 // Labels

@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import '@x-tech-laboratories/x-libs/web/react/test_stubs'
+import '@x-tech-laboratories/x-app/web/react/test_stubs'
 
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
-import { ContextMenus } from '@x-tech-laboratories/x-libs/web/react/menus'
+import { ContextMenus } from '@x-tech-laboratories/x-app/web/react/menus'
 import { DEFAULT_SETTINGS } from '../src/shared/settings.ts'
 import type { Tag, Task } from '../src/shared/tasks.ts'
 import { BoardView, DONE_COLUMN, NO_TAG_COLUMN, OPEN_COLUMN, date_columns, status_columns, tag_columns, type BoardColumn } from '../src/web/BoardView.tsx'

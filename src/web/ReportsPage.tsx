@@ -1,20 +1,20 @@
 import { useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react'
 
-import { Chip } from '@x-tech-laboratories/x-libs/web/react/badges'
-import { CommitInput, Select, Switch } from '@x-tech-laboratories/x-libs/web/react/controls'
-import { PageHeading, Section, Stack } from '@x-tech-laboratories/x-libs/web/react/layout'
-import { DataTable, type TableColumn } from '@x-tech-laboratories/x-libs/web/react/table'
-import { open_context_menu } from '@x-tech-laboratories/x-libs/web/react/menus'
+import { Chip } from '@x-tech-laboratories/x-app/web/react/badges'
+import { CommitInput, Select, Switch } from '@x-tech-laboratories/x-app/web/react/controls'
+import { PageHeading, Section, Stack } from '@x-tech-laboratories/x-app/web/react/layout'
+import { DataTable, type TableColumn } from '@x-tech-laboratories/x-app/web/react/table'
+import { open_context_menu } from '@x-tech-laboratories/x-app/web/react/menus'
 
-import { REPORT_DAYS_RANGE, type ReportWidget, type ReportWidgetKind, type TaskRelationship } from '@shared/settings'
-import { parse_local } from '@x-tech-laboratories/x-libs/dates'
-import type { Completion, Tag, TagGroup, Task } from '@shared/tasks'
-import { StreakStrip } from './StreakStrip'
-import { TaskMap } from './TaskMap'
+import { REPORT_DAYS_RANGE, type ReportWidget, type ReportWidgetKind, type TaskRelationship } from '../shared/settings.ts'
+import { parse_local } from '@x-tech-laboratories/x-app/dates'
+import type { Completion, Tag, TagGroup, Task } from '../shared/tasks.ts'
+import { StreakStrip } from './StreakStrip.tsx'
+import { TaskMap } from './TaskMap.tsx'
 import {
   day_offset, first_report_day, streak_rows, task_map, tasks_for_widget, ticks_per_day, ticks_per_tag, ticks_per_week, week_start_of, type StreakRow
-} from './reports'
-import { tag_color_style, tag_path, with_icon } from './views'
+} from './reports.ts'
+import { tag_color_style, tag_path, with_icon } from './views.ts'
 
 // ============================================================================
 // Choices

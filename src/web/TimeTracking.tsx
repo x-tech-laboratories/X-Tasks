@@ -1,14 +1,14 @@
 import { useState } from 'react'
 
-import { format_local, relative_day_label } from '@x-tech-laboratories/x-libs/dates'
-import { format_clock } from '@x-tech-laboratories/x-libs/durations'
-import { Dialog } from '@x-tech-laboratories/x-libs/web/react/dialog'
-import { ProgressBar } from '@x-tech-laboratories/x-libs/web/react/progress'
-import { use_now, type Countdown } from '@x-tech-laboratories/x-libs/web/react/time'
-import type { Task } from '@shared/tasks'
-import { entry_seconds, estimate_text, parse_estimate, seconds_by_day, short_time_label, time_spent_label, total_seconds, type TimeEntry } from '@shared/time_tracking'
-import type { AwaySpan } from './idle'
-import { pomodoro_label, type PomodoroState } from '@shared/pomodoro'
+import { format_local, relative_day_label } from '@x-tech-laboratories/x-app/dates'
+import { format_clock } from '@x-tech-laboratories/x-app/durations'
+import { Dialog } from '@x-tech-laboratories/x-app/web/react/dialog'
+import { ProgressBar } from '@x-tech-laboratories/x-app/web/react/progress'
+import { use_now, type Countdown } from '@x-tech-laboratories/x-app/web/react/time'
+import type { Task } from '../shared/tasks.ts'
+import { entry_seconds, estimate_text, parse_estimate, seconds_by_day, short_time_label, time_spent_label, total_seconds, type TimeEntry } from '../shared/time_tracking.ts'
+import type { AwaySpan } from './idle.ts'
+import { pomodoro_label, type PomodoroState } from '../shared/pomodoro.ts'
 
 // ============================================================================
 // Clock

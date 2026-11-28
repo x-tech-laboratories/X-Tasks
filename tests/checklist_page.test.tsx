@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
-import '@x-tech-laboratories/x-libs/web/react/test_stubs'
+import '@x-tech-laboratories/x-app/web/react/test_stubs'
 
 import { act, cleanup, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { format_local } from '@x-tech-laboratories/x-libs/dates'
+import { format_local } from '@x-tech-laboratories/x-app/dates'
 
-import { App } from '../src/web/App.tsx'
+import { AppView } from '@x-tech-laboratories/x-app/app/web/app_page'
+
+import { app_pages } from '../src/web/pages.tsx'
 import { install_fake_bridge } from './fake_bridge.ts'
 import { make_task } from './fixtures.ts'
 
@@ -31,7 +33,7 @@ const tasks = [
 
 async function show_checklist(settings: Parameters<typeof install_fake_bridge>[0]['settings'] = {}) {
   const bridge = install_fake_bridge({ tasks: tasks.map((task) => ({ ...task })), tags: [], tag_groups: [], settings: { launch_view: 'all', ...settings } })
-  render(<App />)
+  render(<AppView pages={app_pages} />)
   await screen.findByRole('combobox', { name: 'View' })
   await act(async () => {})
   return bridge

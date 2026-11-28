@@ -1,16 +1,16 @@
-import { DatabaseSync } from 'node:sqlite'
 
-import { Client } from '@modelcontextprotocol/sdk/client/index.js'
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
-import { item_link, item_text_max_bytes, type ItemChange } from '@x-tech-laboratories/x-libs/items'
+import { item_link, item_text_max_bytes, type ItemChange } from '@x-tech-laboratories/x-app/items'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { create_mcp_server } from '../src/daemon/mcp_server'
-import {
-  add_tag, add_tag_group, add_task, attach_task_database, close_task_database, remove_task, set_task_done, set_task_notes, set_task_schedule, set_task_title, tag_task
-} from '../src/shared/task_database'
-import { plain_notes, task_item_methods as items } from '../src/shared/task_items'
-import { task_id_from_link, task_link } from '../src/shared/tasks'
+import { start_test_server, type TestServer } from './mcp.ts'
+import { open_test_database, close_test_database, store } from './store.ts'
+
+const { add_tag, add_tag_group, add_task, remove_task, set_task_done, set_task_notes, set_task_schedule, set_task_title, tag_task } = store
+import { plain_notes } from '../src/shared/task_items.ts'
+
+// The item calls as the page and other programs make them.
+const items = store
+import { task_id_from_link, task_link } from '../src/shared/tasks.ts'
 
 // ============================================================================
 // Setup
@@ -27,11 +27,11 @@ function tick(): void {
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   tick()
-  attach_task_database(new DatabaseSync(':memory:'), ':memory:')
+  open_test_database()
 })
 
 afterEach(() => {
-  close_task_database()
+  close_test_database()
   vi.useRealTimers()
 })
 
@@ -240,25 +240,18 @@ describe('task links', () => {
 // ============================================================================
 
 describe('item tools over MCP', () => {
-  let client: Client
+  let test_server: TestServer
 
   beforeEach(async () => {
-    const [client_side, server_side] = InMemoryTransport.createLinkedPair()
-    await create_mcp_server(() => {}).connect(server_side)
-    client = new Client({ name: 'test', version: '1' })
-    await client.connect(client_side)
+    test_server = await start_test_server()
   })
 
-  afterEach(() => client.close())
+  afterEach(() => test_server.server.close())
 
-  async function call(name: string, args: Record<string, unknown>): Promise<unknown> {
-    const result = (await client.callTool({ name, arguments: args })) as { isError?: boolean; content: { text: string }[] }
-    if (result.isError) throw new Error(result.content[0]!.text)
-    return JSON.parse(result.content[0]!.text)
-  }
+  const call = (name: string, args: Record<string, unknown>): Promise<unknown> => test_server.call_tool(name, args)
 
   it('offers the five calls as read-only tools beside the existing ones', async () => {
-    const { tools } = await client.listTools()
+    const { tools } = (await test_server.mcp('tools/list')) as { tools: { name: string; annotations?: { readOnlyHint?: boolean } }[] }
     const by_name = new Map(tools.map((tool) => [tool.name, tool]))
 
     for (const name of ['list_item_kinds', 'search_items', 'get_items', 'list_item_changes', 'get_item_texts']) expect(by_name.get(name)?.annotations?.readOnlyHint).toBe(true)

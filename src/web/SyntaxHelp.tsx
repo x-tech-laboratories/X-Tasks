@@ -1,8 +1,8 @@
-import { relative_day_label } from '@x-tech-laboratories/x-libs/dates'
-import { describe_recurrence } from '@shared/schedule'
-import type { Tag } from '@shared/tasks'
-import { type QuickAdd, type SyntaxExample } from './syntax'
-import { TagChip } from './TagChip'
+import { relative_day_label } from '@x-tech-laboratories/x-app/dates'
+import { describe_recurrence } from '../shared/schedule.ts'
+import type { Tag } from '../shared/tasks.ts'
+import { type QuickAdd, type SyntaxExample } from './syntax/index.ts'
+import { TagChip } from './TagChip.tsx'
 
 // ============================================================================
 // Add task row

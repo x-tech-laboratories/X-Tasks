@@ -1,5 +1,5 @@
-import type { Settings } from './settings'
-import { short_time_label } from './time_tracking'
+import type { Settings } from './settings.ts'
+import { short_time_label } from './time_tracking.ts'
 
 // ============================================================================
 // Pomodoro

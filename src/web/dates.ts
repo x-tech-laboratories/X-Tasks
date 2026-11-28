@@ -1,10 +1,10 @@
-import type { DateRange, DateRangeSplit, TaskDateField } from '@shared/settings'
-import type { Task, TaskSchedule } from '@shared/tasks'
-import { matches_rule, resolve_rule, type ResolvedRule } from '@x-tech-laboratories/x-libs/date_ranges'
-import { days_between, format_local, is_overdue, parse_local } from '@x-tech-laboratories/x-libs/dates'
-import { next_schedule, task_date_of } from '@shared/schedule'
-import { week_start_of } from './reports'
-import type { TaskNode } from './views'
+import type { DateRange, DateRangeSplit, TaskDateField } from '../shared/settings.ts'
+import type { Task, TaskSchedule } from '../shared/tasks.ts'
+import { matches_rule, resolve_rule, type ResolvedRule } from '@x-tech-laboratories/x-app/date_ranges'
+import { days_between, format_local, is_overdue, parse_local } from '@x-tech-laboratories/x-app/dates'
+import { next_schedule, task_date_of } from '../shared/schedule.ts'
+import { week_start_of } from './reports.ts'
+import type { TaskNode } from './views.ts'
 
 // ============================================================================
 // Date groups

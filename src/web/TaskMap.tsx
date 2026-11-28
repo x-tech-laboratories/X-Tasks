@@ -2,8 +2,8 @@
 import { useEffect, useRef } from 'react'
 import type ForceGraph from 'force-graph'
 
-import type { Task } from '@shared/tasks'
-import type { TaskMapLink, TaskMapNode } from './reports'
+import type { Task } from '../shared/tasks.ts'
+import type { TaskMapLink, TaskMapNode } from './reports.ts'
 
 // ============================================================================
 // Drawing

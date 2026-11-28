@@ -1,35 +1,27 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 
-import { CommitInput, Segmented, Select, Switch } from '@x-tech-laboratories/x-libs/web/react/controls'
-import { PageHeading, RowActions, SettingRow, SettingsPage as SettingsSections, Stack, moved, type SettingsCategory } from '@x-tech-laboratories/x-libs/web/react/layout'
-import { use_resource } from '@x-tech-laboratories/x-libs/web/react/states'
-import { TrustedCertificates } from '@x-tech-laboratories/x-libs/web/react/certificates'
-import { PeerListeningSettings, SyncSettings } from '@x-tech-laboratories/x-libs/web/react/sync_settings'
-import { BackupSettings } from '@x-tech-laboratories/x-libs/web/react/backup_settings'
-import type { BackupClient } from '@x-tech-laboratories/x-libs/backup_protocol'
-import { DATE_POINTS, date_point_label, type DateComparison, type DatePoint, type Inclusivity } from '@x-tech-laboratories/x-libs/date_ranges'
-import { describe_rule } from '@x-tech-laboratories/x-libs/recurrence'
+import { CommitInput, Segmented, Select, Switch } from '@x-tech-laboratories/x-app/web/react/controls'
+import { RowActions, SettingRow, Stack, moved, type SettingsCategory } from '@x-tech-laboratories/x-app/web/react/layout'
+import { DATE_POINTS, date_point_label, type DateComparison, type DatePoint, type Inclusivity } from '@x-tech-laboratories/x-app/date_ranges'
+import { describe_rule } from '@x-tech-laboratories/x-app/recurrence'
+import type { PageSettingsProps } from '@x-tech-laboratories/x-app/app/web/settings_page'
 
-import { HISTORY_DAYS_RANGE, MCP_PORT_RANGE, UPCOMING_REPEAT_DAYS_RANGE, IDLE_PROMPT_MINUTES_RANGE, BREAK_REMINDER_MINUTES_RANGE, BREAK_MINUTES_RANGE, POMODORO_MINUTES_RANGE, POMODORO_ROUNDS_RANGE, REMINDER_LEAD_MINUTES_RANGE, type DateRange, type DateRangeSplit, type GroupingMemory, type LaunchView, type LayoutMemory, type TaskLayout, type ViewLayout, type OverdueRepeatReschedule, type RescheduleOption, type SearchScope, type Settings, type SyntaxId, type TagMatch, type TagScope, type TagSelection, type TaskDateField, type TaskDuration, type TaskGrouping, type TaskRelationship, type ThemeChoice, DURATION_UNITS, task_duration } from '@shared/settings'
-import type { Tag, TagGroup, Task } from '@shared/tasks'
-import { detail_section_name, ordered_detail_sections, type TaskDetailSection } from './detail_sections'
-import { grouping_choices, view_of_key } from './grouping'
-import { TASK_LAYOUT_CHOICES } from './layouts'
-import { RecurrencePicker } from './RecurrencePicker'
-import { SyntaxExamples } from './SyntaxHelp'
-import { SYNTAXES, syntax_by_id, type SyntaxExample } from './syntax'
-import { view_title } from './views'
-import { duration_label, rule_format } from '@shared/schedule'
+import { UPCOMING_REPEAT_DAYS_RANGE, IDLE_PROMPT_MINUTES_RANGE, BREAK_REMINDER_MINUTES_RANGE, BREAK_MINUTES_RANGE, POMODORO_MINUTES_RANGE, POMODORO_ROUNDS_RANGE, REMINDER_LEAD_MINUTES_RANGE, type DateRange, type DateRangeSplit, type GroupingMemory, type LaunchView, type LayoutMemory, type TaskLayout, type ViewLayout, type OverdueRepeatReschedule, type RescheduleOption, type SearchScope, settings_from, type SyntaxId, type TagMatch, type TagScope, type TagSelection, type TaskDateField, type TaskDuration, type TaskGrouping, type TaskRelationship, DURATION_UNITS, task_duration } from '../shared/settings.ts'
+import type { Tag, TagGroup, Task } from '../shared/tasks.ts'
+import { detail_section_name, ordered_detail_sections, type TaskDetailSection } from './detail_sections.ts'
+import { grouping_choices, view_of_key } from './grouping.ts'
+import { TASK_LAYOUT_CHOICES } from './layouts.ts'
+import { RecurrencePicker } from './RecurrencePicker.tsx'
+import { SyntaxExamples } from './SyntaxHelp.tsx'
+import { SYNTAXES, syntax_by_id, type SyntaxExample } from './syntax/index.ts'
+import { view_title } from './views.ts'
+import { duration_label, rule_format } from '../shared/schedule.ts'
+import { page } from './api.ts'
+import { tasks_state } from './tasks_state.ts'
 
 // ============================================================================
 // Choices
 // ============================================================================
-
-const THEME_CHOICES: { value: ThemeChoice; label: string }[] = [
-  { value: 'system', label: 'System' },
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' }
-]
 
 const TASK_DATE_CHOICES: { value: TaskDateField; label: string }[] = [
   { value: 'due', label: 'Due date' },
@@ -162,54 +154,21 @@ function ask_to_notify(): void {
 // Settings page
 // ============================================================================
 
-interface SettingsPageProps {
-  settings: Settings
-  tags: Tag[]
-  tag_groups: TagGroup[]
-  tasks: Task[]
-  on_change: <Key extends keyof Settings>(key: Key, value: Settings[Key]) => void | Promise<void>
-  // Saves the relationships and removes the links of any taken out.
-  on_change_relationships: (relationships: TaskRelationship[]) => void
-  on_add_tag_group: (name: string, is_rule: boolean) => void
-}
+// How long pruned history can be kept, in days.
+const HISTORY_DAYS_RANGE = { min: 1, max: 3650 }
 
-export function SettingsPage({ settings, tags, tag_groups, tasks, on_change, on_change_relationships, on_add_tag_group }: SettingsPageProps) {
-  const database_path = use_resource(() => window.x_settings.get_database_path(), []).data ?? ''
-  const [new_group_name, set_new_group_name] = useState('')
-  const [is_new_group_rule, set_is_new_group_rule] = useState(false)
-
-  function submit_new_group(event: FormEvent): void {
-    event.preventDefault()
-    const name = new_group_name.trim()
-    if (!name) return
-
-    on_add_tag_group(name, is_new_group_rule)
-    set_new_group_name('')
-  }
-
-  const categories: SettingsCategory[] = [
+// X-Tasks's own categories in the base app's Settings, which reach the tasks and tags through the page's state.
+export function task_settings_categories({ settings: stored, set_setting }: PageSettingsProps): SettingsCategory[] {
+  const state = tasks_state.current
+  if (!state) return []
+  const settings = { ...settings_from(stored), ...state.settings }
+  const { tags, tag_groups, tasks, change_relationships: on_change_relationships, add_tag_group: on_add_tag_group } = state
+  const on_change = state.change_setting
+  const history_days = Number(stored.history_days ?? 0)
+  return [
     {
       heading: 'General',
       sections: [
-        {
-          id: 'appearance',
-          heading: 'Appearance',
-          content: (
-            <>
-              <SettingRow label="Theme" hint="System follows the light or dark choice of your desktop.">
-                <Segmented label="Theme" choices={THEME_CHOICES} value={settings.theme} on_change={(value) => on_change('theme', value)} />
-              </SettingRow>
-
-              <SettingRow label="Tint task rows by tag" hint="Each task row takes a light shade of its first coloured tag, its own tags before rule tags." as_label>
-                <Switch label="Tint task rows by tag" checked={settings.tint_rows_by_tag} on_change={(on) => on_change('tint_rows_by_tag', on)} />
-              </SettingRow>
-
-              <SettingRow label="Streak dots on task rows" hint="Routines and their subtasks show their last week of done and missed occurrences beside the title." as_label>
-                <Switch label="Streak dots on task rows" checked={settings.show_streak_strip_on_rows} on_change={(on) => on_change('show_streak_strip_on_rows', on)} />
-              </SettingRow>
-            </>
-          )
-        },
         {
           id: 'startup',
           heading: 'Startup',
@@ -297,36 +256,6 @@ export function SettingsPage({ settings, tags, tag_groups, tasks, on_change, on_
             </>
           )
         },
-        ...(window.x_settings.host === 'desktop'
-          ? [
-              {
-                id: 'background',
-                heading: 'Background',
-                content: (
-                  <>
-                    <SettingRow
-                      label="Keep running in the background"
-                      hint="Reminders, timers, the Pomodoro, sync and backups carry on with the window closed. Turned off, they stop shortly after the last window closes."
-                      as_label
-                    >
-                      <Switch label="Keep running in the background" checked={settings.keep_running_in_background} on_change={(on) => on_change('keep_running_in_background', on)} />
-                    </SettingRow>
-                    <SettingRow label="Start at login" hint="Starts X-Tasks in the background when you log in, without opening its window." as_label>
-                      <Switch
-                        label="Start at login"
-                        checked={settings.start_at_login}
-                        disabled={!settings.keep_running_in_background}
-                        on_change={(on) => on_change('start_at_login', on)}
-                      />
-                    </SettingRow>
-                    <SettingRow label="Quit completely" hint="Closes the window and stops X-Tasks in the background too, until you open it again.">
-                      <button onClick={() => void window.x_settings.quit_completely?.()}>Quit completely</button>
-                    </SettingRow>
-                  </>
-                )
-              }
-            ]
-          : []),
         {
           id: 'reminders',
           heading: 'Reminders',
@@ -349,7 +278,7 @@ export function SettingsPage({ settings, tags, tag_groups, tasks, on_change, on_
                   }}
                 />
               </SettingRow>
-              {window.x_settings.host === 'web' && 'Notification' in window && Notification.permission !== 'granted' && (
+              {page().host === 'web' && 'Notification' in window && Notification.permission !== 'granted' && (
                 <SettingRow label="Allow notifications" hint="This browser shows reminders only once it is allowed to; a browser that has blocked them changes that in its own site settings." as_label>
                   <button onClick={ask_to_notify} disabled={Notification.permission === 'denied'}>
                     {Notification.permission === 'denied' ? 'Blocked' : 'Allow'}
@@ -378,12 +307,6 @@ export function SettingsPage({ settings, tags, tag_groups, tasks, on_change, on_
           heading: 'Time tracking',
           content: (
             <>
-              {window.x_settings.host === 'desktop' && (
-                <SettingRow label="Show tray icon" hint="An icon in the system tray lists the running timers with their times, stops them, and brings the window back." as_label>
-                  <Switch label="Show tray icon" checked={settings.show_tray_icon} on_change={(on) => on_change('show_tray_icon', on)} />
-                </SettingRow>
-              )}
-
               <SettingRow
                 label="Allow several timers at once"
                 hint="Starting a timer leaves the others running, each stopped on its own. Time that overlaps counts towards every task it was spent on."
@@ -694,28 +617,7 @@ export function SettingsPage({ settings, tags, tag_groups, tasks, on_change, on_
           heading: 'Tags',
           content: (
             <>
-              <form onSubmit={submit_new_group}>
-                <SettingRow
-                  label="New filter group"
-                  hint="Adds a section to the sidebar with its own tags: plain tags given by hand, such as Context, or rule tags that apply themselves, such as Overdue."
-                >
-                  <input
-                    value={new_group_name}
-                    onChange={(event) => set_new_group_name(event.currentTarget.value)}
-                    placeholder="Group name"
-                    aria-label="New filter group"
-                  />
-                  <select
-                    value={is_new_group_rule ? 'rule' : 'plain'}
-                    onChange={(event) => set_is_new_group_rule(event.currentTarget.value === 'rule')}
-                    aria-label="New filter group type"
-                  >
-                    <option value="plain">Plain tags</option>
-                    <option value="rule">Rule tags</option>
-                  </select>
-                  <button type="submit">Add</button>
-                </SettingRow>
-              </form>
+              <NewGroupForm on_add={on_add_tag_group} />
 
               <SettingRow
                 label="Tag selection"
@@ -785,23 +687,13 @@ export function SettingsPage({ settings, tags, tag_groups, tasks, on_change, on_
       heading: 'Data',
       sections: [
         {
-          id: 'storage',
-          heading: 'Storage',
-          content: (
-            <SettingRow label="Database" hint={<span className="path">{database_path}</span>}>
-              {window.x_settings.host === 'desktop' && <button onClick={() => void window.x_settings.show_database_folder()}>Show in folder</button>}
-            </SettingRow>
-          )
-        },
-        { id: 'backups', heading: 'Backups', content: <BackupsEditor settings={settings} on_change={on_change} /> },
-        {
           id: 'history',
           heading: 'History',
           hint: 'Every change to a task is kept as a version you can compare and restore, and syncs to every connected device.',
           content: (
             <>
               <SettingRow label="Delete old history" hint="Deletes versions older than the period below on every device. Each task keeps its newest version." as_label>
-                <Switch label="Delete old history" checked={settings.prune_history} on_change={(on) => on_change('prune_history', on)} />
+                <Switch label="Delete old history" checked={history_days > 0} on_change={(on) => void set_setting('history_days', on ? 365 : 0)} />
               </SettingRow>
               <SettingRow label="Days of history to keep" hint="A deleted task can be restored only while its last version is kept." as_label>
                 <CommitInput
@@ -810,37 +702,19 @@ export function SettingsPage({ settings, tags, tag_groups, tasks, on_change, on_
                   max={HISTORY_DAYS_RANGE.max}
                   step="1"
                   className="input-xs"
-                  value={settings.history_days}
-                  disabled={!settings.prune_history}
+                  value={history_days > 0 ? history_days : 365}
+                  disabled={history_days === 0}
                   on_commit={(event) =>
-                    void on_change('history_days', Math.min(HISTORY_DAYS_RANGE.max, Math.max(HISTORY_DAYS_RANGE.min, Math.round(Number(event.currentTarget.value) || HISTORY_DAYS_RANGE.min))))
+                    void set_setting('history_days', Math.min(HISTORY_DAYS_RANGE.max, Math.max(HISTORY_DAYS_RANGE.min, Math.round(Number(event.currentTarget.value) || HISTORY_DAYS_RANGE.min))))
                   }
                 />
               </SettingRow>
             </>
           )
-        },
-        {
-          id: 'sync',
-          heading: 'Sync',
-          hint:
-            window.x_settings.host === 'web'
-              ? "Keeps the server's tasks in step with your devices. Only an admin may pair or remove a device."
-              : "Keeps this device's tasks in step with your other devices. Changes made offline are sent when they can be reached.",
-          content: <SyncEditor />
-        },
-        ...(window.x_settings.host !== 'android' ? [{ id: 'mcp', heading: 'MCP server', content: <McpEditor settings={settings} on_change={on_change} /> }] : [])
+        }
       ]
     }
   ]
-
-  return (
-    <>
-      <PageHeading class_name="inline" title="Settings" />
-
-      <SettingsSections categories={categories} />
-    </>
-  )
 }
 
 // ============================================================================
@@ -1244,159 +1118,45 @@ function DurationsEditor({ durations, on_change }: DurationsEditorProps) {
 }
 
 // ============================================================================
-// MCP server
+// New filter group
 // ============================================================================
 
-interface McpEditorProps {
-  settings: Settings
-  on_change: <Key extends keyof Settings>(key: Key, value: Settings[Key]) => void
-}
+function NewGroupForm({ on_add }: { on_add: (name: string, is_rule: boolean) => void }) {
+  const [new_group_name, set_new_group_name] = useState('')
+  const [is_new_group_rule, set_is_new_group_rule] = useState(false)
 
-// Turns the local MCP endpoint on or off, sets its port, and shows the address to give an AI assistant.
-function McpEditor({ settings, on_change }: McpEditorProps) {
-  const status = use_resource(() => window.x_settings.get_mcp_status(), [settings.mcp_enabled, settings.mcp_port]).data
+  function submit_new_group(event: FormEvent): void {
+    event.preventDefault()
+    const name = new_group_name.trim()
+    if (!name) return
 
-  function change_port(text: string): void {
-    const port = Math.round(Number(text))
-    if (port >= MCP_PORT_RANGE.min && port <= MCP_PORT_RANGE.max) on_change('mcp_port', port)
+    on_add(name, is_new_group_rule)
+    set_new_group_name('')
   }
 
   return (
-    <>
+    <form onSubmit={submit_new_group}>
       <SettingRow
-        label="Enable MCP server"
-        hint="Lets AI assistants on this computer list, add, change and complete tasks. Only programs on this computer can reach it."
-        as_label
+        label="New filter group"
+        hint="Adds a section to the sidebar with its own tags: plain tags given by hand, such as Context, or rule tags that apply themselves, such as Overdue."
       >
-        <Switch label="Enable MCP server" checked={settings.mcp_enabled} on_change={(on) => on_change('mcp_enabled', on)} />
-      </SettingRow>
-
-      <SettingRow label="Port" hint="Change it if another program already uses this one." as_label>
-        <CommitInput
-          type="number"
-          min={MCP_PORT_RANGE.min}
-          max={MCP_PORT_RANGE.max}
-          step="1"
-          className="input-sm"
-          value={settings.mcp_port}
-          on_commit={(event) => change_port(event.currentTarget.value)}
-          aria-label="MCP server port"
+        <input
+          value={new_group_name}
+          onChange={(event) => set_new_group_name(event.currentTarget.value)}
+          placeholder="Group name"
+          aria-label="New filter group"
         />
-      </SettingRow>
-
-      {status?.state === 'running' && (
-        <div className="setting-row">
-          <div className="setting-text">
-            <span className="setting-label">Address</span>
-            <span className="setting-hint path">{status.url}</span>
-            <span className="setting-hint">
-              Add it to a client as a Streamable HTTP server, such as with <code>claude mcp add --transport http x-tasks {status.url}</code>
-            </span>
-          </div>
-          <button onClick={() => void navigator.clipboard.writeText(status.url)}>Copy</button>
-        </div>
-      )}
-
-      {status?.state === 'failed' && <p className="setting-hint tone-bad">Could not start: {status.error}</p>}
-    </>
-  )
-}
-
-
-// ============================================================================
-// Sync
-// ============================================================================
-
-const SYNC_STATUS_POLL_MS = 2000
-
-// Rereads the sync status every few seconds, since syncing goes on in the background.
-function poll_sync_status(listener: () => void): () => void {
-  const timer = setInterval(listener, SYNC_STATUS_POLL_MS)
-  return () => clearInterval(timer)
-}
-
-function SyncEditor() {
-  const { certificates, get_peer_listening, set_peer_listening } = window.x_settings
-  const listening = get_peer_listening && set_peer_listening ? { get_peer_listening, set_peer_listening } : null
-  return (
-    <SyncSettings
-      device={window.x_settings}
-      subscribe={poll_sync_status}
-      data_name="tasks"
-      extra={
-        <>
-          {listening && <PeerListeningSettings listening={listening} />}
-          {certificates && <TrustedCertificates certificates={certificates} />}
-        </>
-      }
-    />
-  )
-}
-
-// ============================================================================
-// Backups
-// ============================================================================
-
-interface BackupsEditorProps {
-  settings: Settings
-  on_change: <Key extends keyof Settings>(key: Key, value: Settings[Key]) => void | Promise<void>
-}
-
-// Saved copies of the database, newest first, through the shared backups panel; the daily schedule is two of this device's settings.
-function BackupsEditor({ settings, on_change }: BackupsEditorProps) {
-  const [folder_name, set_folder_name] = useState('')
-  const needs_folder = window.x_settings.choose_backup_folder !== undefined
-  const { auto_backup, auto_backups_to_keep } = settings
-
-  useEffect(() => {
-    void window.x_settings.get_backup_folder?.().then(set_folder_name)
-  }, [])
-
-  // Made again only when the schedule changes, since the panel reads everything again for a new device.
-  const device = useMemo<BackupClient>(() => ({
-    list_backups: () => window.x_settings.list_backups(),
-    create_backup: () => window.x_settings.create_backup(),
-    restore_backup: (name) => window.x_settings.restore_backup(name),
-    remove_backup: (name) => window.x_settings.remove_backup(name),
-    get_backup_schedule: async () => ({ automatic: auto_backup, to_keep: auto_backups_to_keep }),
-    set_backup_schedule: async ({ automatic, to_keep }) => {
-      if (automatic !== auto_backup) await on_change('auto_backup', automatic)
-      if (to_keep !== auto_backups_to_keep) await on_change('auto_backups_to_keep', Math.max(1, to_keep))
-    }
-  }), [auto_backup, auto_backups_to_keep, folder_name])
-
-  // A newly picked folder may already hold backups, and daily backups can start in it.
-  async function choose_folder(): Promise<void> {
-    set_folder_name((await window.x_settings.choose_backup_folder?.()) ?? '')
-  }
-
-  const folder_row = (
-    <>
-      {needs_folder && (
-        <SettingRow
-          label="Backup folder"
-          hint={folder_name || "Pick a folder in the phone's storage, such as Documents, where file managers and sync apps can reach the backups."}
+        <select
+          value={is_new_group_rule ? 'rule' : 'plain'}
+          onChange={(event) => set_is_new_group_rule(event.currentTarget.value === 'rule')}
+          aria-label="New filter group type"
         >
-          <button onClick={() => void choose_folder()}>{folder_name ? 'Change' : 'Choose'}</button>
-        </SettingRow>
-      )}
-      {window.x_settings.host === 'desktop' && (
-        <SettingRow label="Backup folder" hint="Beside the database, in the app's profile.">
-          <button onClick={() => void window.x_settings.show_backup_folder()}>Show folder</button>
-        </SettingRow>
-      )}
-    </>
-  )
-
-  // Every task, tag and setting comes from the restored copy, so the whole page is loaded again.
-  return (
-    <BackupSettings
-      device={device}
-      data_name="tasks, tags and settings"
-      folder_row={folder_row}
-      can_back_up={!needs_folder || folder_name !== ''}
-      on_restored={() => window.location.reload()}
-    />
+          <option value="plain">Plain tags</option>
+          <option value="rule">Rule tags</option>
+        </select>
+        <button type="submit">Add</button>
+      </SettingRow>
+    </form>
   )
 }
 

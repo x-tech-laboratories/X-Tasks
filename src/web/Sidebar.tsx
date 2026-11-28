@@ -1,14 +1,13 @@
 import { useState, type DragEvent, type FormEvent, type MouseEvent } from 'react'
 
-import { cx } from '@x-tech-laboratories/x-libs/web/dom'
-import { ColorDot } from '@x-tech-laboratories/x-libs/web/react/badges'
-import { open_context_menu } from '@x-tech-laboratories/x-libs/web/react/menus'
-import { SyncButton } from '@x-tech-laboratories/x-libs/web/react/sync_settings'
-import { Tree, type DropPlacement, type TreeMove } from '@x-tech-laboratories/x-libs/web/react/tree'
-import type { Tag, TagGroup, Task } from '@shared/tasks'
-import type { TagScope, TaskDateField } from '@shared/settings'
-import { children_of } from '@x-tech-laboratories/x-libs/web/tree'
-import { BUILT_IN_VIEWS, is_same_view, is_tag_selected, task_is_in_view, with_icon, type View } from './views'
+import { cx } from '@x-tech-laboratories/x-app/web/dom'
+import { ColorDot } from '@x-tech-laboratories/x-app/web/react/badges'
+import { open_context_menu } from '@x-tech-laboratories/x-app/web/react/menus'
+import { Tree, type DropPlacement, type TreeMove } from '@x-tech-laboratories/x-app/web/react/tree'
+import type { Tag, TagGroup, Task } from '../shared/tasks.ts'
+import type { TagScope, TaskDateField } from '../shared/settings.ts'
+import { children_of } from '@x-tech-laboratories/x-app/web/tree'
+import { BUILT_IN_VIEWS, is_same_view, is_tag_selected, task_is_in_view, with_icon, type View } from './views.ts'
 
 // ============================================================================
 // Rows
@@ -292,17 +291,4 @@ export function Sidebar({
       />
     </>
   )
-}
-
-// ============================================================================
-// Sidebar foot
-// ============================================================================
-
-interface SidebarFootProps {
-  on_open_settings: () => void
-}
-
-// The sync button, at the foot of the sidebar above the Shell's own theme, account and Settings rows.
-export function SidebarFoot({ on_open_settings }: SidebarFootProps) {
-  return <SyncButton device={window.x_settings} on_open_settings={on_open_settings} />
 }

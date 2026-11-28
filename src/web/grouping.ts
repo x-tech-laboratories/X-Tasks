@@ -1,8 +1,8 @@
-import type { Settings, TaskGrouping } from '@shared/settings'
-import type { Tag, TagGroup, Task, View } from '@shared/tasks'
-import type { TaskGroup } from './dates'
-import { in_tree_order, path_names } from '@x-tech-laboratories/x-libs/web/tree'
-import { tag_path, with_icon, type TaskNode } from './views'
+import type { Settings, TaskGrouping } from '../shared/settings.ts'
+import type { Tag, TagGroup, Task, View } from '../shared/tasks.ts'
+import type { TaskGroup } from './dates.ts'
+import { in_tree_order, path_names } from '@x-tech-laboratories/x-app/web/tree'
+import { tag_path, with_icon, type TaskNode } from './views.ts'
 
 // ============================================================================
 // Grouping choices

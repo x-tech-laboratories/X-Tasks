@@ -1,26 +1,26 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 
-import { cx } from '@x-tech-laboratories/x-libs/web/dom'
-import { MenuList } from '@x-tech-laboratories/x-libs/web/react/menus'
-import { in_tree_order } from '@x-tech-laboratories/x-libs/web/tree'
-import { SearchBox } from '@x-tech-laboratories/x-libs/web/react/controls'
-import { DataTable, type RowGroup, type Sorting, type TableColumn as DataColumn } from '@x-tech-laboratories/x-libs/web/react/table'
-import type { DateRange, TableSortKey } from '@shared/settings'
-import type { Tag, TagGroup, Task } from '@shared/tasks'
-import { short_time_label } from '@shared/time_tracking'
-import { relative_day_label } from '@x-tech-laboratories/x-libs/dates'
-import type { RepeatOccurrence, TaskGroup } from './dates'
+import { cx } from '@x-tech-laboratories/x-app/web/dom'
+import { MenuList } from '@x-tech-laboratories/x-app/web/react/menus'
+import { in_tree_order } from '@x-tech-laboratories/x-app/web/tree'
+import { SearchBox } from '@x-tech-laboratories/x-app/web/react/controls'
+import { DataTable, type RowGroup, type Sorting, type TableColumn as DataColumn } from '@x-tech-laboratories/x-app/web/react/table'
+import type { DateRange, TableSortKey } from '../shared/settings.ts'
+import type { Tag, TagGroup, Task } from '../shared/tasks.ts'
+import { short_time_label } from '../shared/time_tracking.ts'
+import { relative_day_label } from '@x-tech-laboratories/x-app/dates'
+import type { RepeatOccurrence, TaskGroup } from './dates.ts'
 import {
   COLUMN_WIDTH_RANGE, DURATION_FILTER_CHOICES, EMPTY_TABLE_FILTERS, MARK_FILTER_CHOICES, NO_TAG_FILTER, STREAK_FILTER_CHOICES, date_filter_choices, default_column_width, group_column,
   has_table_filters, is_column_filtered, is_column_shown, is_date_column, is_mark_column, is_time_column, table_sort_value, tag_ranks, type MarkColumn, type SortContext, type TableColumn,
   type TableFilters
-} from './table'
+} from './table.ts'
 import {
   DateLabel, DurationLabel, ROW_STRIP_LENGTH, SpentLabel, StreakBadge, SubtaskForm, click_task, open_task_menu, row_tags_of, row_tint_style, start_task_drag, type TaskActions
-} from './TaskItem'
-import { StreakStrip } from './StreakStrip'
-import { TagChip } from './TagChip'
-import { tag_path, type TaskNode } from './views'
+} from './TaskItem.tsx'
+import { StreakStrip } from './StreakStrip.tsx'
+import { TagChip } from './TagChip.tsx'
+import { tag_path, type TaskNode } from './views.ts'
 
 // ============================================================================
 // Rows

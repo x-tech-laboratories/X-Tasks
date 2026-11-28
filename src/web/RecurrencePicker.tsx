@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 
-import { Dialog } from '@x-tech-laboratories/x-libs/web/react/dialog'
-import { RecurrenceField } from '@x-tech-laboratories/x-libs/web/react/recurrence'
+import { Dialog } from '@x-tech-laboratories/x-app/web/react/dialog'
+import { RecurrenceField } from '@x-tech-laboratories/x-app/web/react/recurrence'
 
 // ============================================================================
 // Recurrence picker

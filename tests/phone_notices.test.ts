@@ -2,11 +2,11 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@capacitor/local-notifications', () => ({ LocalNotifications: {} }))
 
-import { notice_horizon_ms } from '@x-tech-laboratories/x-libs/phone_notices'
+import { notice_horizon_ms } from '@x-tech-laboratories/x-app/phone_notices'
 
-import { DEFAULT_SETTINGS } from '../src/shared/settings'
-import { phone_notices } from '../src/web/android/phone_notices'
-import { make_task } from './fixtures'
+import { DEFAULT_SETTINGS } from '../src/shared/settings.ts'
+import { phone_notices } from '../src/web/android/phone_notices.ts'
+import { make_task } from './fixtures.ts'
 
 // ============================================================================
 // Phone notices

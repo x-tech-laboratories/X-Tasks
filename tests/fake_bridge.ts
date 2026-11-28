@@ -1,7 +1,10 @@
 import { vi } from 'vitest'
 
-import { DEFAULT_SETTINGS, type Settings, type SettingsApi } from '../src/shared/settings.ts'
-import type { Tag, TagGroup, Task, TasksApi } from '../src/shared/tasks.ts'
+import { set_page_api } from '@x-tech-laboratories/x-app/app/web/page'
+import type { Host } from '@x-tech-laboratories/x-app/app/protocol'
+
+import { DEFAULT_SETTINGS, type Settings } from '../src/shared/settings.ts'
+import type { Tag, TagGroup, Task } from '../src/shared/tasks.ts'
 import type { TimeEntry } from '../src/shared/time_tracking.ts'
 import { advance_pomodoro, pomodoro_in_phase, type PomodoroState } from '../src/shared/pomodoro.ts'
 import { make_task } from './fixtures.ts'
@@ -10,9 +13,9 @@ import { make_task } from './fixtures.ts'
 // Fake bridge
 // ============================================================================
 
-// The page's window.x_tasks and window.x_settings over tasks kept in memory, every call recorded.
+// The base app's page api over tasks kept in memory, every call recorded.
 // The host defaults to the desktop; a browser's page moves a Pomodoro on by itself, where the desktop's daemon does.
-export function install_fake_bridge(data: { tasks?: Task[]; tags?: Tag[]; tag_groups?: TagGroup[]; settings?: Partial<Settings>; host?: SettingsApi['host'] }) {
+export function install_fake_bridge(data: { tasks?: Task[]; tags?: Tag[]; tag_groups?: TagGroup[]; settings?: Partial<Settings>; host?: Host }) {
   const tasks = [...(data.tasks ?? [])]
   const settings: Settings = { ...DEFAULT_SETTINGS, ...data.settings }
   let pomodoro: PomodoroState | null = null
@@ -61,19 +64,24 @@ export function install_fake_bridge(data: { tasks?: Task[]; tags?: Tag[]; tag_gr
     move_task: vi.fn(async () => undefined),
     set_task_title: vi.fn(async () => undefined),
     move_tag: vi.fn(async () => undefined),
-    move_tag_group: vi.fn(async () => undefined),
-    on_database_changed: () => () => undefined
+    move_tag_group: vi.fn(async () => undefined)
   }
   const settings_api = {
-    host: data.host ?? ('desktop' as const),
+    host: data.host ?? ('desktop' as Host),
     get_settings: vi.fn(async () => ({ ...settings })),
     set_setting: vi.fn(async <Key extends keyof Settings>(key: Key, value: Settings[Key]) => void (settings[key] = value)),
-    get_database_path: vi.fn(async () => '/tmp/tasks.db'),
     get_idle_seconds: vi.fn(async () => 0),
-    get_sync_status: vi.fn(async () => ({ state: 'off' as const, device: 'ABCDEFGHIJKLMNOP', name: 'X-Tasks on laptop', addresses: [], peers: [], last_synced_at: '', pending_changes: 0, error: '' }))
+    save_text_file: vi.fn(async () => true)
   }
+  const desktop = { get_desktop_settings: vi.fn(async () => ({ show_tray_icon: true, keep_running_in_background: true, start_at_login: true })), set_desktop_setting: vi.fn(async () => undefined), quit_completely: vi.fn(async () => undefined), get_idle_seconds: settings_api.get_idle_seconds, save_text_file: settings_api.save_text_file }
 
-  window.x_tasks = tasks_api as unknown as TasksApi
-  window.x_settings = settings_api as unknown as SettingsApi
+  set_page_api({
+    host: settings_api.host,
+    calls: { ...tasks_api, get_settings: settings_api.get_settings, set_setting: settings_api.set_setting } as never,
+    device: null,
+    backups: null,
+    ...(settings_api.host === 'desktop' ? { desktop: desktop as never } : {}),
+    on_change: () => () => undefined
+  })
   return { tasks_api, settings_api, settings }
 }

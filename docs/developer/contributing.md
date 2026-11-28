@@ -18,12 +18,12 @@ server, migrations and the page itself (`app.test.tsx`, against `tests/fake_brid
 tasks, tags and groups for them.
 
 > [!WARNING]
-> Tests, screenshots and experiments must use a throwaway database: set `X_TASKS_DB` to a scratch file or pass
-> `--user-data-dir` to a scratch folder. Never touch `~/.config/x-tasks/tasks.db`.
+> Tests, screenshots and experiments must use a throwaway database: set `X_TASKS_USER_DATA` to a scratch folder. Never touch `~/.config/x-tasks/tasks.db`.
 
 ## CI
 
-`.github/workflows/ci.yml` runs on every push and pull request to `main`: `npm ci`, typecheck, build, tests and lint.
+`.github/workflows/ci.yml` runs on every push and pull request to `main`: X-App's `app-ci` action (build, tests with the
+coverage floor, lint), `app-nix` building `./nix#default` and `./nix#desktop`, and on `main` the Android and Linux packages.
 `.github/workflows/android.yml` builds the release APK, the AppImage and the Flatpak on pushes to `main` and publishes them as one release.
 
 ## Code style
@@ -31,7 +31,7 @@ tasks, tags and groups for them.
 - TypeScript throughout, with `snake_case` names spelt out in full.
 - Files are split into sections under `// ====` banners.
 - Comments are one plain sentence describing what the code does now.
-- Shared, app-independent widgets and helpers belong in X-Libs rather than in this repository.
+- Shared, app-independent widgets and helpers belong in X-App rather than in this repository.
 
 ## Commits
 

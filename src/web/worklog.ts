@@ -1,6 +1,6 @@
-import { parse_local, shift_day } from '@x-tech-laboratories/x-libs/dates'
-import { task_and_ancestors, type Task } from '@shared/tasks'
-import { seconds_by_day, task_entries, type TimeEntry } from '@shared/time_tracking'
+import { parse_local, shift_day } from '@x-tech-laboratories/x-app/dates'
+import { task_and_ancestors, type Task } from '../shared/tasks.ts'
+import { seconds_by_day, task_entries, type TimeEntry } from '../shared/time_tracking.ts'
 
 // ============================================================================
 // Weeks

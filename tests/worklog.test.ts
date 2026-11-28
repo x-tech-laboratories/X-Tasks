@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import type { TimeEntry } from '../src/shared/time_tracking'
-import { day_totals, timesheet_csv, week_days, week_label, worklog_rows } from '../src/web/worklog'
-import { make_task } from './fixtures'
+import type { TimeEntry } from '../src/shared/time_tracking.ts'
+import { day_totals, timesheet_csv, week_days, week_label, worklog_rows } from '../src/web/worklog.ts'
+import { make_task } from './fixtures.ts'
 
 // ============================================================================
 // Helpers

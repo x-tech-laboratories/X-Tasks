@@ -1,15 +1,21 @@
 // @vitest-environment jsdom
-import '@x-tech-laboratories/x-libs/web/react/test_stubs'
+import '@x-tech-laboratories/x-app/web/react/test_stubs'
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
-import { App } from '../src/web/App.tsx'
+import { AppView } from '@x-tech-laboratories/x-app/app/web/app_page'
+
+import { app_pages } from '../src/web/pages.tsx'
 import { AwayDialog } from '../src/web/TimeTracking.tsx'
 import { install_fake_bridge } from './fake_bridge.ts'
 import { make_group, make_tag, make_task } from './fixtures.ts'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  window.history.replaceState(null, '', '#/tasks')
+})
 
 // ============================================================================
 // Setup
@@ -23,9 +29,16 @@ const tasks = [
   make_task({ id: 'outline', title: 'Outline', parent_id: 'report', position: 1 })
 ]
 
+// A browser's page signs in to the server first; these tests are signed in as the admin.
+function sign_in_browser(): void {
+  const me = { name: 'admin', role: 'admin', roles: ['user', 'admin'], access: null, via: 'session', read_only: false, totp_enabled: false, source: 'declared', has_password: true }
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(me), { status: 200, headers: { 'content-type': 'application/json' } })))
+}
+
 async function show_app(settings: Parameters<typeof install_fake_bridge>[0]['settings'] = {}, host: Parameters<typeof install_fake_bridge>[0]['host'] = 'desktop') {
+  if (host === 'web') sign_in_browser()
   const bridge = install_fake_bridge({ tasks, tags, tag_groups: [group], settings: { launch_view: 'all', ...settings }, host })
-  render(<App />)
+  render(<AppView pages={app_pages} />)
   await screen.findByRole('heading', { name: 'All tasks' })
   // The page draws once its settings arrive, outside act, so its effects, such as the Shell setting the saved theme, settle before a test clicks.
   await act(async () => {})
@@ -58,12 +71,12 @@ describe('the frame', () => {
     expect(screen.queryByText('Write report')).toBeNull()
   })
 
-  test('the theme row in the sidebar foot saves the next theme as a setting and sets it on the page', async () => {
-    const { settings_api } = await show_app({ theme: 'system' })
+  test('the theme row in the sidebar foot sets the next theme on the page, kept on this device', async () => {
+    const { settings_api } = await show_app()
 
     fireEvent.click(screen.getByRole('button', { name: 'System theme' }))
 
-    expect(settings_api.set_setting).toHaveBeenCalledWith('theme', 'light')
+    expect(settings_api.set_setting).not.toHaveBeenCalledWith('theme', expect.anything())
     expect(document.documentElement.dataset.theme).toBe('light')
   })
 
@@ -442,9 +455,10 @@ describe('focus mode', () => {
 describe('break reminders', () => {
   test('in a browser, remind after the set minutes of work in a row, and stop every timer from the reminder', async () => {
     const started_at = new Date(Date.now() - 70 * 60_000).toISOString()
+    sign_in_browser()
     const bridge = install_fake_bridge({ tasks, tags, tag_groups: [group], settings: { launch_view: 'all', break_reminder_minutes: 60 }, host: 'web' })
     bridge.tasks_api.list_time_entries.mockResolvedValue([{ id: 'entry', task_id: 'report', started_at, ended_at: null }])
-    render(<App />)
+    render(<AppView pages={app_pages} />)
 
     expect(await screen.findByText('You have worked 1h 10m without a break.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Take a break' }))
@@ -457,7 +471,7 @@ describe('break reminders', () => {
     const started_at = new Date(Date.now() - 70 * 60_000).toISOString()
     const bridge = install_fake_bridge({ tasks, tags, tag_groups: [group], settings: { launch_view: 'all' } })
     bridge.tasks_api.list_time_entries.mockResolvedValue([{ id: 'entry', task_id: 'report', started_at, ended_at: null }])
-    render(<App />)
+    render(<AppView pages={app_pages} />)
 
     await screen.findByRole('status', { name: 'Running timer' })
     expect(screen.queryByText(/without a break/)).toBeNull()
@@ -496,7 +510,7 @@ describe('the worklog', () => {
     const ended_at = new Date(started_at.getTime() + 90 * 60_000)
     const bridge = install_fake_bridge({ tasks, tags, tag_groups: [group], settings: { launch_view: 'all' } })
     bridge.tasks_api.list_time_entries.mockResolvedValue([{ id: 'entry', task_id: 'report', started_at: started_at.toISOString(), ended_at: ended_at.toISOString() }])
-    render(<App />)
+    render(<AppView pages={app_pages} />)
     await screen.findByRole('heading', { name: 'All tasks' })
 
     fireEvent.click(screen.getByRole('link', { name: /Worklog/ }))
@@ -530,7 +544,7 @@ describe('the task details', () => {
     fireEvent.blur(title)
     await waitFor(() => expect(tasks_api.set_task_title).toHaveBeenCalledWith('milk', 'Buy oat milk'))
 
-    fireEvent.click(within(head).getByRole('button', { name: 'Close details' }))
+    fireEvent.click(within(head).getByRole('button', { name: 'Close Task details' }))
     await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Task details' })).toBeNull())
     expect(document.querySelector('main.task_main')!.classList.contains('with-side-pane')).toBe(true)
 
@@ -544,7 +558,7 @@ describe('the task details', () => {
     const { settings_api } = await show_app({ detail_width: 400 })
 
     fireEvent.click(screen.getByText('Buy milk'))
-    const handle = await screen.findByRole('separator', { name: 'Resize task details' })
+    const handle = await screen.findByRole('separator', { name: 'Resize Task details' })
     fireEvent.keyDown(handle, { key: 'ArrowLeft' })
 
     await waitFor(() => expect(settings_api.set_setting).toHaveBeenCalledWith('detail_width', expect.any(Number)))
@@ -616,5 +630,31 @@ describe('shortcuts', () => {
 
     await waitFor(() => expect(tasks_api.add_task).toHaveBeenCalledWith('Water the plants', null, [], null))
     expect(await screen.findByText('Water the plants')).toBeTruthy()
+  })
+})
+
+// ============================================================================
+// Settings
+// ============================================================================
+
+describe('settings', () => {
+  test("shows X-Tasks's own sections beside the base app's, and keeping every version until days are set", async () => {
+    const { settings_api } = await show_app()
+    act(() => void (window.location.hash = '#/settings'))
+
+    expect(await screen.findByRole('heading', { name: 'Startup' })).toBeTruthy()
+    expect(screen.getAllByText('Relationships').length).toBeGreaterThan(0)
+    const keep = screen.getByRole('switch', { name: 'Delete old history' })
+    expect((keep as HTMLInputElement).checked).toBe(false)
+    fireEvent.click(keep)
+    expect(settings_api.set_setting).toHaveBeenCalledWith('history_days', 365)
+  })
+
+  test('opens a task from its link and goes back to the tasks', async () => {
+    await show_app()
+    act(() => void (window.location.hash = '#/task/milk'))
+
+    expect(await screen.findByRole('complementary', { name: 'Task details' })).toBeTruthy()
+    await waitFor(() => expect(window.location.hash).toBe('#/tasks'))
   })
 })

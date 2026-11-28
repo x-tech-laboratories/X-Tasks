@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react'
 
-import { Segmented } from '@x-tech-laboratories/x-libs/web/react/controls'
-import { Dialog } from '@x-tech-laboratories/x-libs/web/react/dialog'
-import type { Tag, TagGroup, Task } from '@shared/tasks'
+import { Segmented } from '@x-tech-laboratories/x-app/web/react/controls'
+import { Dialog } from '@x-tech-laboratories/x-app/web/react/dialog'
+import type { Tag, TagGroup, Task } from '../shared/tasks.ts'
 
 // ============================================================================
 // Choices

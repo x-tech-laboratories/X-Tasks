@@ -1,9 +1,9 @@
-import { item_link, parse_item_link } from '@x-tech-laboratories/x-libs/items'
+import { item_link, parse_item_link } from '@x-tech-laboratories/x-app/items'
 
-import type { TaskRelationship } from './settings'
-import type { TimeEntry } from './time_tracking'
-import type { PomodoroState } from './pomodoro'
-import type { TaskVersion } from './versions'
+import type { TaskRelationship } from './settings.ts'
+import type { TimeEntry } from './time_tracking.ts'
+import type { PomodoroState } from './pomodoro.ts'
+import type { TaskVersion } from './versions.ts'
 
 // ============================================================================
 // Task, tag and tag group

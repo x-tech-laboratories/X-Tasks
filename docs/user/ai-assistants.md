@@ -7,8 +7,7 @@ sidebar:
 The desktop app can let AI assistants on your computer read and change your tasks, through the
 [Model Context Protocol](https://modelcontextprotocol.io) (MCP).
 
-1. Turn on **Enable MCP server** in Settings › Data › MCP server. Change the **Port** if another program uses
-   `3917`.
+1. Turn on the MCP server in Settings › This device › MCP server. Change the port if another program uses `3917`.
 2. Add it to your assistant. For Claude Code:
 
    ```sh

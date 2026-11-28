@@ -1,5 +1,5 @@
-import { empty_quick_add, finished_quick_add, words_query } from './building'
-import type { Syntax } from './types'
+import { empty_quick_add, finished_quick_add, words_query } from './building.ts'
+import type { Syntax } from './types.ts'
 
 // ============================================================================
 // Plain

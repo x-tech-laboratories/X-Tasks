@@ -8,13 +8,13 @@ import 'fullcalendar/themes/classic/theme.css'
 import 'fullcalendar/themes/classic/palette.css'
 import { useEffect, useRef, useState } from 'react'
 
-import { cx } from '@x-tech-laboratories/x-libs/web/dom'
-import { Segmented } from '@x-tech-laboratories/x-libs/web/react/controls'
-import type { CalendarSpan, TaskDateField } from '@shared/settings'
-import { days_between, format_local, has_time } from '@x-tech-laboratories/x-libs/dates'
-import type { Tag, Task, TaskSchedule } from '@shared/tasks'
-import { coming_repeats } from './dates'
-import { day_after, day_span_schedule, shifted_schedule, task_span, timed_schedule } from './timeline'
+import { cx } from '@x-tech-laboratories/x-app/web/dom'
+import { Segmented } from '@x-tech-laboratories/x-app/web/react/controls'
+import type { CalendarSpan, TaskDateField } from '../shared/settings.ts'
+import { days_between, format_local, has_time } from '@x-tech-laboratories/x-app/dates'
+import type { Tag, Task, TaskSchedule } from '../shared/tasks.ts'
+import { coming_repeats } from './dates.ts'
+import { day_after, day_span_schedule, shifted_schedule, task_span, timed_schedule } from './timeline.ts'
 
 // ============================================================================
 // Calendar view

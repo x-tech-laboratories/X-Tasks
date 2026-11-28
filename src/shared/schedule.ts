@@ -1,9 +1,9 @@
-import { add_days, add_months, days_between, format_local, has_time, parse_local, start_of_day } from '@x-tech-laboratories/x-libs/dates'
-import { format_duration } from '@x-tech-laboratories/x-libs/durations'
-import { describe_rule, next_from_now, next_occurrence, parse_rule, type RuleFormat } from '@x-tech-laboratories/x-libs/recurrence'
+import { add_days, add_months, days_between, format_local, has_time, parse_local, start_of_day } from '@x-tech-laboratories/x-app/dates'
+import { format_duration } from '@x-tech-laboratories/x-app/durations'
+import { describe_rule, next_from_now, next_occurrence, parse_rule, type RuleFormat } from '@x-tech-laboratories/x-app/recurrence'
 
-import { DURATION_UNITS, type OverdueRepeatReschedule, type RescheduleOption, type TaskDateField, type TaskDuration } from '@shared/settings'
-import type { Task, TaskSchedule } from '@shared/tasks'
+import { DURATION_UNITS, type OverdueRepeatReschedule, type RescheduleOption, type TaskDateField, type TaskDuration } from './settings.ts'
+import type { Task, TaskSchedule } from './tasks.ts'
 
 // ============================================================================
 // Task dates

@@ -4,30 +4,29 @@ sidebar:
   order: 5
 ---
 
-`x-tasks-server` serves the X-Tasks page to browsers from a database of its own, and is the hub that desktop and
+X-App's `run_server` serves the X-Tasks page to browsers from a database of its own, and is a device the desktop and
 Android apps [sync](/developer/sync/) with. Pages that are open update by themselves when anything changes.
 
 ## Running it
 
 ```sh
-npm run build:server
-X_TASKS_TOKEN_FILE=token.txt npm run server -- --database ./server-tasks.db --port 3918
+npm run build
+npm run hash-password -- admin admins
+X_TASKS_CONFIG=server.json X_TASKS_PASSWORD_HASH_FILE=admins npm start
 ```
 
-| Option / variable                     | Meaning                                                             |
-| :------------------------------------ | :------------------------------------------------------------------ |
-| `--database` / `X_TASKS_DB`           | The task database, created if missing. Required; never guessed.     |
-| `--host`                              | The address to listen on. Default `127.0.0.1`.                      |
-| `--port`                              | The port. Default `3918`.                                           |
-| `X_TASKS_TOKEN_FILE` / `X_TASKS_TOKEN`| The access token browsers and devices sign in with.                 |
+| Variable                     | Meaning                                                                                      |
+| :--------------------------- | :------------------------------------------------------------------------------------------- |
+| `X_TASKS_CONFIG`             | A JSON file naming the `database` and the `backups_folder`, and optionally a `sync_address`. |
+| `X_TASKS_PASSWORD_HASH_FILE` | The admins' `name:hash` lines, made with `npm run hash-password`.                            |
+| `X_TASKS_HOST`, `X_TASKS_PORT` | The address and port to listen on. Default `127.0.0.1` and `3918`.                         |
 
-Without a token the server only listens on a loopback address. Run `npm run server -- --help` for every option.
+Run `npm start -- --help` for every option. The accounts live in `accounts.db` beside the database; a server that kept
+them in `tasks.db` moves them there on its first start, after a backup, and its tokens keep working.
 
-The server takes its own daily backups and runs its own MCP server, configured from its settings like the desktop
-app's.
-
-It also answers MCP at `POST /api/mcp`, behind the same sign-in as the other calls, so an assistant on another machine
-reaches the tasks with one of an account's access tokens. A read-only token is refused there, since a tool may change tasks.
+The server takes its own daily backups. It answers MCP at `POST /api/mcp`, behind the same sign-in as the other calls,
+so an assistant on another machine reaches the tasks with one of an account's access tokens, which start `xtk_`. A
+read-only token runs only the tools that read.
 
 ```sh
 claude mcp add --transport http x-tasks https://tasks.example.org/api/mcp --header "Authorization: Bearer <token>"
@@ -35,31 +34,34 @@ claude mcp add --transport http x-tasks https://tasks.example.org/api/mcp --head
 
 ## NixOS
 
-`nix build .#server` builds the packaged server. The flake's NixOS module runs it as a service:
+`nix build ./nix` builds the packaged server. The flake (`github:x-tech-laboratories/X-Tasks?dir=nix`) has X-App's
+NixOS module, which runs it as a service:
 
 ```nix
 imports = [ x-tasks.nixosModules.default ];
-services.x-tasks-server = {
+services.x-tasks = {
   enable = true;
-  tokenFile = config.sops.secrets.x-tasks-token.path;
+  adminsFile = "/run/secrets/x-tasks-admins";
 };
 ```
 
-| Option          | Default      | Meaning                                                         |
-| :-------------- | :----------- | :-------------------------------------------------------------- |
-| `enable`        | `false`      | Run the server                                                  |
-| `package`       | the flake's  | The server package                                              |
-| `host`          | `127.0.0.1`  | The address to listen on; anything else needs `tokenFile`       |
-| `port`          | `3918`       | The port                                                        |
-| `tokenFile`     | `null`       | A file holding the access token, kept out of the Nix store      |
-| `openFirewall`  | `false`      | Open the port in the firewall                                   |
+| Option          | Default      | Meaning                                                              |
+| :-------------- | :----------- | :------------------------------------------------------------------- |
+| `enable`        | `false`      | Run the server                                                       |
+| `package`       | the flake's  | The server package                                                   |
+| `host`          | `127.0.0.1`  | The address to listen on                                             |
+| `port`          | `3918`       | The port                                                             |
+| `adminsFile`    |              | The admins' `name:hash` lines, kept out of the Nix store             |
+| `syncAddress`   | `null`       | Where devices reach this server's sync, ending in `/api/`            |
+| `openFirewall`  | `false`      | Open the port in the firewall                                        |
 
-It keeps its database and backups in `/var/lib/x-tasks-server`. Put a TLS reverse proxy in front of it: Android only
-syncs over https.
+The older `services.x-tasks-server` names still set these, `passwordHashFile` as `adminsFile`. It keeps its database
+and backups in `/var/lib/x-tasks-server`, as before, in the `x-tasks` systemd service. Put a TLS reverse proxy in front
+of it: Android only syncs over https.
 
 ## HTTP API
 
-Every bridge call the page makes is also an HTTP endpoint. Send the token as an `Authorization: Bearer` header and
+Every call the page makes is also an HTTP endpoint. Send the token as an `Authorization: Bearer` header and
 `POST /api/call/<call>` with the arguments as a JSON list in order or by name as a JSON object:
 
 ```sh
@@ -69,17 +71,15 @@ curl -s -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"task_id": "t1", "title": "Water the plants"}' https://tasks.example.org/api/call/set_task_title
 ```
 
-The older path, `POST /api/<call>`, still answers in both forms for programs and installed pages written before it.
-
-The calls are the ones listed in `src/shared/web_api.ts` (from `TASKS_METHODS` and the served settings methods in
-`src/shared/bridges.ts`), such as `list_tasks`, `add_task`, `set_task_done`, `tag_task`, `list_tags` and
-`list_tag_groups`.
+The calls and their arguments are described in `src/shared/tasks_feature.ts`, and `/api/openapi.json` lists them all,
+such as `list_tasks`, `add_task`, `set_task_done`, `tag_task`, `list_tags` and `list_tag_groups`, beside the base app's
+`get_settings` and `set_setting`. The older path `POST /api/<call>` is gone.
 
 ### Items for other apps
 
 Like every X-app, the server answers four read-only calls that let another program read tasks without knowing the
 calls above, each answering with the same item shape (`id`, `kind`, `title`, `snippet`, `link`, `status`,
-`changed_at`, `detail`), and the optional fifth, `get_item_texts`, for a task's whole notes. They come from X-Libs `items` (`src/shared/task_items.ts`), and a read-only token may make
+`changed_at`, `detail`), and the optional fifth, `get_item_texts`, for a task's whole notes. They come from X-App's `items` (`src/shared/task_items.ts`), and a read-only token may make
 them, as it may every `list_` and `get_` call.
 
 | Call                                 | Answers                                                                                                   |

@@ -8,7 +8,7 @@ signing_folder="${1:-$HOME/.local/share/x-tasks/signing}"
 keystore="$signing_folder/x-tasks-release.p12"
 password_file="$signing_folder/keystore-password.txt"
 
-command -v keytool >/dev/null || { echo "no keytool found; run inside 'nix develop .#android'" >&2; exit 1; }
+command -v keytool >/dev/null || { echo "no keytool found; run inside 'nix develop ./nix#android'" >&2; exit 1; }
 [[ ! -e "$keystore" ]] || { echo "$keystore already exists; it is the app's permanent key, so it is never replaced" >&2; exit 1; }
 
 # Creates the key, with one random password for both the keystore and the key.

@@ -1,4 +1,4 @@
-import { format_local } from '@x-tech-laboratories/x-libs/dates'
+import { format_local } from '@x-tech-laboratories/x-app/dates'
 
 // ============================================================================
 // Words

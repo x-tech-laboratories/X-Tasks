@@ -6,8 +6,9 @@ sidebar:
 
 ## MCP server
 
-`src/daemon/mcp_server.ts` serves a Streamable HTTP MCP endpoint, by default `http://127.0.0.1:3917/mcp`, when **Enable
-MCP server** is on. It listens on loopback only.
+The desktop daemon serves the tools in `src/shared/task_tools.ts` as a Streamable HTTP MCP endpoint through X-App's
+`local_mcp`, by default `http://127.0.0.1:3917/mcp`, once **MCP server** is turned on in Settings. It listens on loopback
+only, and can require a token. The web server offers the same tools at `/api/mcp`.
 
 | Tool           | Does                                                                                  |
 | :------------- | :------------------------------------------------------------------------------------ |
@@ -23,16 +24,17 @@ MCP server** is on. It listens on loopback only.
 | `link_tasks`   | Links two tasks by a relationship                                                     |
 | `unlink_tasks` | Removes the link between two tasks                                                    |
 | `remove_task`  | Deletes a task and all its subtasks                                                   |
+| `add_tag_group`, `update_tag_group`, `remove_tag_group`, `add_tag`, `update_tag`, `remove_tag` | Tag groups and plain tags |
+| `list_timers`, `start_timer`, `stop_timer` | The running timers                                                      |
 | `list_item_kinds`, `search_items`, `get_items`, `list_item_changes`, `get_item_texts` | The read-only [item calls](/developer/web-server/#items-for-other-apps) every X-app answers |
 
 Changes made through MCP are announced to the page, so it updates at once.
 
 ## Task links
 
-The desktop app handles `x-tasks://task/<id>` links, the id percent-encoded as X-Libs' `item_link` makes it: **Copy link** in a task's menu makes one, and opening it brings
-the app forward with that task's details open, or starts it. The Nix package's desktop entry registers the scheme.
-Only the app on the default database takes links from later launches, so a run with `X_TASKS_DB` set never hands its
-link to another window.
+The desktop app handles `x-tasks://task/<id>` links, the id percent-encoded as X-App's `item_link` makes it: **Copy link** in a task's menu makes one, and opening it brings
+the app forward with that task's details open, or starts it. The Nix package's desktop entry registers the scheme, and
+X-App's desktop app opens the link's page, `#/task/<id>`, which opens the task over the tasks.
 
 ## Importing from Trilium
 

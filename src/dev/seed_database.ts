@@ -1,48 +1,11 @@
-import { existsSync, realpathSync, rmSync } from 'node:fs'
-import { homedir } from 'node:os'
-import { join, resolve } from 'node:path'
-import { parseArgs } from 'node:util'
+// Makes a development database of example tasks, tags and filters, dated around today, through X-App's seeder, which
+// refuses the real database: `node src/dev/seed_database.ts <file> [--reset]`.
 
-import { format_local } from '@x-tech-laboratories/x-libs/dates'
-import { PRESET_FILTERS_GROUP_ID, type RuleCondition, type TagRule } from '@shared/tasks'
-import { open_task_database } from '../daemon/node_task_database'
-import {
-  add_tag, add_tag_group, add_task, close_task_database, list_tags, set_setting, set_task_done, set_task_estimate, set_task_notes, set_task_schedule, start_timer, stop_timer
-} from '@shared/task_database'
+import { run_seed } from '@x-tech-laboratories/x-app/app/seed'
+import { format_local } from '@x-tech-laboratories/x-app/dates'
 
-// ============================================================================
-// Configuration
-// ============================================================================
-
-const USAGE = `Usage: seed-database <file> [--reset]
-
-Makes a development database filled with example tasks, tags and filters, dated around today.
-  --reset   replace the file if it already exists`
-
-// The desktop app's real database, which this script refuses to touch.
-const REAL_DATABASE_PATH = join(homedir(), '.config', 'x-tasks', 'tasks.db')
-
-function same_file(first: string, second: string): boolean {
-  const real_path = (path: string) => (existsSync(path) ? realpathSync(path) : resolve(path))
-  return real_path(first) === real_path(second)
-}
-
-function read_target(): { path: string; should_reset: boolean } {
-  const { values, positionals } = parseArgs({ allowPositionals: true, options: { reset: { type: 'boolean' }, help: { type: 'boolean' } } })
-  if (values.help || positionals.length !== 1) {
-    console.log(USAGE)
-    process.exit(values.help ? 0 : 1)
-  }
-
-  const path = resolve(positionals[0]!)
-  if (same_file(path, REAL_DATABASE_PATH)) throw new Error(`refusing to seed the real database at ${path}`)
-  return { path, should_reset: values.reset === true }
-}
-
-// The database goes together with its write-ahead log and shared memory.
-function remove_database(path: string): void {
-  for (const suffix of ['', '-wal', '-shm']) rmSync(path + suffix, { force: true })
-}
+import { app, type TasksMethods } from '../app.ts'
+import { PRESET_FILTERS_GROUP_ID, type RuleCondition, type TagRule } from '../shared/tasks.ts'
 
 // ============================================================================
 // Dates
@@ -198,17 +161,17 @@ const EXAMPLE_FILTERS: { name: string; color: string | null; match: TagRule['mat
 // Seeding
 // ============================================================================
 
-function tag_id_named(name: string): string {
-  const tag = list_tags().find((tag) => tag.name === name && tag.rule === null)
+function tag_id_named(calls: TasksMethods, name: string): string {
+  const tag = calls.list_tags().find((tag) => tag.name === name && tag.rule === null)
   if (!tag) throw new Error(`no example tag named ${name}`)
   return tag.id
 }
 
-function add_projects(): string {
-  const group = add_tag_group(PROJECTS_GROUP, false)
+function add_projects(calls: TasksMethods): string {
+  const group = calls.add_tag_group(PROJECTS_GROUP, false)
   for (const project of PROJECT_TAGS) {
-    const parent = add_tag(project.name, group.id, null, null, project.color, project.icon, true)
-    for (const child of project.children ?? []) add_tag(child, group.id, parent.id, null, null, null, true)
+    const parent = calls.add_tag(project.name, group.id, null, null, project.color, project.icon, true)
+    for (const child of project.children ?? []) calls.add_tag(child, group.id, parent.id, null, null, null, true)
   }
   return group.id
 }
@@ -218,62 +181,52 @@ function occurrence_day(example: ExampleTask): string | null {
   return (example.due_at ?? example.start_at)?.slice(0, 10) ?? null
 }
 
-function add_example_task(example: ExampleTask, parent_id: string | null): void {
-  const tag_ids = (example.tags ?? []).map(tag_id_named)
-  const task = add_task(example.title, parent_id, tag_ids, example.in_my_day ? day(0) : null)
+function add_example_task(calls: TasksMethods, example: ExampleTask, parent_id: string | null): void {
+  const tag_ids = (example.tags ?? []).map((name) => tag_id_named(calls, name))
+  const task = calls.add_task(example.title, parent_id, tag_ids, example.in_my_day ? day(0) : null)
 
-  if (example.notes) set_task_notes(task.id, example.notes)
-  if (example.estimate) set_task_estimate(task.id, example.estimate)
+  if (example.notes) calls.set_task_notes(task.id, example.notes)
+  if (example.estimate) calls.set_task_estimate(task.id, example.estimate)
   if (example.start_at || example.due_at || example.recurrence) {
-    set_task_schedule(task.id, { start_at: example.start_at ?? null, due_at: example.due_at ?? null, recurrence: example.recurrence ?? '' })
+    calls.set_task_schedule(task.id, { start_at: example.start_at ?? null, due_at: example.due_at ?? null, recurrence: example.recurrence ?? '' })
   }
 
   // Oldest first, so the latest tick is the one the task remembers.
   for (const days_ago of [...(example.done_days_ago ?? [])].sort((first, second) => second - first)) {
     const is_recurring = Boolean(example.recurrence)
-    set_task_done(task.id, !is_recurring, done_moment(days_ago), { kind: 'add', occurrence_on: is_recurring ? day(-days_ago) : occurrence_day(example) })
+    calls.set_task_done(task.id, !is_recurring, done_moment(days_ago), { kind: 'add', occurrence_on: is_recurring ? day(-days_ago) : occurrence_day(example) })
   }
 
   for (const stretch of example.worked ?? []) {
     const started_at = new Date(now.getFullYear(), now.getMonth(), now.getDate() - stretch.days_ago, stretch.hour)
-    start_timer(task.id, started_at.toISOString())
-    stop_timer(new Date(started_at.getTime() + stretch.minutes * 60 * 1000).toISOString(), task.id)
+    calls.start_timer(task.id, started_at.toISOString())
+    calls.stop_timer(new Date(started_at.getTime() + stretch.minutes * 60 * 1000).toISOString(), task.id)
   }
 
-  for (const subtask of example.subtasks ?? []) add_example_task(subtask, task.id)
+  for (const subtask of example.subtasks ?? []) add_example_task(calls, subtask, task.id)
 }
 
-function resolved_condition(condition: ExampleCondition, group_ids: Map<string, string>): RuleCondition {
-  if (condition.kind === 'tag_named') return { kind: 'tag', tag_id: tag_id_named(condition.name), has_tag: condition.has_tag }
+function resolved_condition(calls: TasksMethods, condition: ExampleCondition, group_ids: Map<string, string>): RuleCondition {
+  if (condition.kind === 'tag_named') return { kind: 'tag', tag_id: tag_id_named(calls, condition.name), has_tag: condition.has_tag }
   if (condition.kind === 'group_named') return { kind: 'group', group_id: group_ids.get(condition.name)!, has_tag: condition.has_tag }
-  if (condition.kind === 'nested') return { ...condition, conditions: condition.conditions.map((each) => resolved_condition(each, group_ids)) }
+  if (condition.kind === 'nested') return { ...condition, conditions: condition.conditions.map((each) => resolved_condition(calls, each, group_ids)) }
   return condition
 }
 
 // The examples join the preset Filters group that every new database starts with.
-function add_filters(group_ids: Map<string, string>): void {
+function add_filters(calls: TasksMethods, group_ids: Map<string, string>): void {
   for (const filter of EXAMPLE_FILTERS) {
-    const rule: TagRule = { match: filter.match, conditions: filter.conditions.map((condition) => resolved_condition(condition, group_ids)) }
-    add_tag(filter.name, PRESET_FILTERS_GROUP_ID, null, rule, filter.color, null, true)
+    const rule: TagRule = { match: filter.match, conditions: filter.conditions.map((condition) => resolved_condition(calls, condition, group_ids)) }
+    calls.add_tag(filter.name, PRESET_FILTERS_GROUP_ID, null, rule, filter.color, null, true)
   }
 }
 
-function seed(): void {
-  const { path, should_reset } = read_target()
-  if (existsSync(path)) {
-    if (!should_reset) throw new Error(`${path} already exists; pass --reset to replace it`)
-    remove_database(path)
-  }
-
-  // The schema's own migrations add the preset Area, Type and both Priority groups.
-  open_task_database(path)
-  const projects_group_id = add_projects()
-  for (const example of EXAMPLE_TASKS) add_example_task(example, null)
-  add_filters(new Map([[PROJECTS_GROUP, projects_group_id]]))
-  set_setting('auto_backup', false)
-  close_task_database()
-
-  console.log(`Seeded ${path}`)
+// The schema's own migrations add the preset Area, Type and both Priority groups.
+function seed(calls: TasksMethods): void {
+  const projects_group_id = add_projects(calls)
+  for (const example of EXAMPLE_TASKS) add_example_task(calls, example, null)
+  add_filters(calls, new Map([[PROJECTS_GROUP, projects_group_id]]))
+  calls.set_setting('backup_schedule', { automatic: false, to_keep: 14 })
 }
 
-seed()
+run_seed(app, seed)

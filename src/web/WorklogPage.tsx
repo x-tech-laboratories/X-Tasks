@@ -1,12 +1,13 @@
 import { useState } from 'react'
 
-import { parse_local, shift_day } from '@x-tech-laboratories/x-libs/dates'
-import { PageHeading } from '@x-tech-laboratories/x-libs/web/react/layout'
-import { toast } from '@x-tech-laboratories/x-libs/web/react/toasts'
-import type { Task } from '@shared/tasks'
-import { short_time_label, type TimeEntry } from '@shared/time_tracking'
-import { week_start_of } from './reports'
-import { day_totals, timesheet_csv, week_days, week_label, worklog_rows } from './worklog'
+import { parse_local, shift_day } from '@x-tech-laboratories/x-app/dates'
+import { PageHeading } from '@x-tech-laboratories/x-app/web/react/layout'
+import { toast } from '@x-tech-laboratories/x-app/web/react/toasts'
+import type { Task } from '../shared/tasks.ts'
+import { short_time_label, type TimeEntry } from '../shared/time_tracking.ts'
+import { week_start_of } from './reports.ts'
+import { day_totals, timesheet_csv, week_days, week_label, worklog_rows } from './worklog.ts'
+import { save_text_file } from './api.ts'
 
 // ============================================================================
 // Worklog page
@@ -46,7 +47,7 @@ export function WorklogPage({ tasks, time_entries, today, now, tag_names_of, can
         actions={
           <>
             {can_save_files && (
-              <button onClick={() => void window.x_settings.save_text_file(`timesheet-${week_start}.csv`, csv())} disabled={rows.length === 0}>
+              <button onClick={() => void save_text_file(`timesheet-${week_start}.csv`, csv())} disabled={rows.length === 0}>
                 Export CSV
               </button>
             )}

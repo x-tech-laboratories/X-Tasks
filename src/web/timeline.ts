@@ -1,5 +1,5 @@
-import { format_local, has_time, parse_local } from '@x-tech-laboratories/x-libs/dates'
-import type { Task, TaskSchedule } from '@shared/tasks'
+import { format_local, has_time, parse_local } from '@x-tech-laboratories/x-app/dates'
+import type { Task, TaskSchedule } from '../shared/tasks.ts'
 
 // ============================================================================
 // Spans

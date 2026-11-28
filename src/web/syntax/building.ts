@@ -1,5 +1,5 @@
-import type { Tag, TagGroup } from '@shared/tasks'
-import type { QuickAdd, SearchQuery, SyntaxContext } from './types'
+import type { Tag, TagGroup } from '../../shared/tasks.ts'
+import type { QuickAdd, SearchQuery, SyntaxContext } from './types.ts'
 
 // ============================================================================
 // Tag names

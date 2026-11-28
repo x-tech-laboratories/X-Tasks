@@ -6,52 +6,41 @@ sidebar:
 
 ## Source layout
 
-| Path                 | Holds                                                                                          |
-| :------------------- | :--------------------------------------------------------------------------------------------- |
-| `src/daemon`         | The desktop app's daemon: the database, sync, backups, the MCP endpoint, reminders and the Pomodoro |
-| `src/daemon/mcp_server.ts`  | The MCP server for AI assistants                                                        |
-| `src/main`           | The Electron main process: the window and tray, passing the page's calls to the daemon          |
-| `src/shared/task_database.ts` | Schema migrations and every task, tag and group query, over a small SQL interface     |
-| `src/shared/task_sync.ts`   | Which tables sync, on the X-Libs sync engine                                            |
-| `src/shared/task_versions.ts` | Task history: triggers, snapshots, pruning                                            |
-| `src/server`         | The Fastify web server: `main.ts` starts it, `app.ts` builds the routes, `auth.ts` signs browsers in, `events.ts` tells open pages about changes |
-| `src/preload`        | The Electron bridge that exposes `window.x_tasks` to the page                                  |
-| `src/web`            | The React interface                                                                            |
-| `src/web/web_bridge.ts` | The same bridge over HTTP, for browsers                                                     |
-| `src/web/android`    | The Android app's WebAssembly database and bridge                                              |
-| `src/web/syntax`     | The Plain, Todoist, GTG and Trilium quick-add and search syntaxes                              |
-| `src/shared`         | Types and channel names used on both sides                                                     |
-| `src/dev`            | The development database seeder                                                                |
-| `android`            | The Capacitor Android project                                                                  |
-| `nix`                | The NixOS module for the server                                                                |
+X-Tasks runs on [X-App](https://github.com/x-tech-laboratories/X-App)'s base app, which runs the server, the desktop
+daemon and window, the phone and the page's frame from one `define_app`. X-Tasks keeps its features and one line per
+entry point.
+
+| Path                          | Holds                                                                                   |
+| :---------------------------- | :-------------------------------------------------------------------------------------- |
+| `src/app.ts`                  | X-Tasks's `define_app`: names, ports, token prefix, link scheme, MCP port, features, and the move of an older database |
+| `src/shared/tasks_feature.ts` | The page's calls with their `api_spec`, the tables that sync and the task history       |
+| `src/shared/task_tools.ts`    | The tools assistants reach over MCP, in place of the page's calls                      |
+| `src/shared/task_database.ts` | Schema migrations and every task, tag and group query, each given its database          |
+| `src/shared/task_versions.ts` | Task history on X-App's `history`: snapshots and restoring                              |
+| `src/server`, `src/daemon`, `src/main`, `src/preload` | One call each into X-App; the daemon adds its notices, the window its tray rows |
+| `src/web/pages.tsx`           | What the base app's page is given: the tasks page, its chrome and the Settings categories |
+| `src/web/App.tsx`             | `use_tasks_chrome`: the sidebar, header, details pane and the tasks themselves          |
+| `src/web/android`             | The phone's notices, handed to Android ahead of time                                    |
+| `src/web/syntax`              | The Plain, Todoist, GTG and Trilium quick-add and search syntaxes                       |
+| `src/dev`                     | The development database seeder, on X-App's                                             |
+| `config`                      | The Vite, electron-vite, Vitest and TypeScript configs on X-App's presets               |
+| `nix`                         | The flake on X-App's Nix lib, with the server's older option names                      |
 
 ## One page, three hosts
 
-The React page never touches a database directly. It calls `window.x_tasks` (tasks) and `window.x_settings`
-(settings), whose method lists live in `src/shared/bridges.ts`. Each host supplies those objects differently:
+The React page never touches a database directly. It calls `calls()` from `src/web/api.ts`, X-App's `page_hooks`
+typed with X-Tasks's calls, and the base app answers them on whichever host the page runs:
 
-```
-                 ┌────────────── React page (src/web) ──────────────┐
-                 │        window.x_tasks · window.x_settings         │
-                 └──────┬───────────────────┬────────────────────┬──┘
-          Electron IPC  │        HTTP POST   │        in-process  │
-                 ┌──────▼──────┐   ┌────────▼───────┐   ┌────────▼────────┐
-                 │  preload +  │   │  x-tasks-server │   │ android_bridge  │
-                 │ main → daemon│  │    (Fastify)    │   │  + SQLite WASM  │
-                 └──────┬──────┘   └────────┬───────┘   └────────┬────────┘
-                        └────────── task_database.ts ────────────┘
-```
+- **Desktop:** the preload hands each call over Electron IPC to the main process, which posts it to the daemon over a
+  Unix socket, the same way a browser posts to the server; the daemon runs it against `node:sqlite`. The daemon keeps
+  running with the window closed, for reminders, timers, the Pomodoro, sync and backups.
+- **Browser:** each call goes to the server's `api/call/<call>`, and the page follows `api/events` for changes made
+  elsewhere.
+- **Android:** the page runs the same calls against SQLite compiled to WebAssembly, saved to the app's storage after
+  each change.
 
-- **Desktop:** `src/preload` forwards each call over Electron IPC to `src/main`, which posts it to the daemon in
-  `src/daemon` over a Unix socket, the same way a browser posts to the server; the daemon runs it against `node:sqlite`.
-  The daemon keeps running with the window closed, for reminders, timers, the Pomodoro, sync and backups.
-- **Browser:** `src/web/web_bridge.ts` posts each call to the server's `api/<call>`, and listens on `api/events` for
-  changes made elsewhere.
-- **Android:** `src/web/android/android_bridge.ts` runs the same database code against SQLite compiled to
-  WebAssembly, saved to the app's storage after each change.
-
-Adding a database call means adding it to `TasksApi` in `src/shared/tasks.ts`, to `TASKS_METHODS` in
-`src/shared/bridges.ts`, and implementing it in `task_database.ts`; every host picks it up from there.
+Adding a call means writing it in `task_database.ts` and adding it, with its `api_spec`, to `tasks_feature.ts`; every
+host picks it up from there. A tool for assistants goes in `task_tools.ts`.
 
 ## Data model
 
@@ -70,7 +59,7 @@ The types in `src/shared/tasks.ts` describe it:
 ### One list, nested
 
 There is a single `tasks` table. Nesting is a `parent_id` on each row with no depth limit, and ordering is a
-`position` among siblings. The page builds the tree with the X-Libs tree helpers.
+`position` among siblings. The page builds the tree with X-App's tree helpers.
 
 ### Views are filters
 
@@ -92,5 +81,8 @@ fixed ids so every device shares them.
 
 ## Settings
 
-`src/shared/settings.ts` lists every setting with its type and default. Most settings are stored in the database and
-synced; per-device ones (window layout, MCP, backups) are not.
+`src/shared/settings.ts` lists every setting with its type and default, as X-App's settings store keeps them. Most
+are stored in the database and synced; per-device ones, such as the window layout and the Pomodoro, are not. The
+backup schedule and how long history reaches back are the base app's own settings, and the desktop app's switches and
+its MCP endpoint are kept in `desktop.json` and `mcp.json` beside the database; an older database's values move there
+once.

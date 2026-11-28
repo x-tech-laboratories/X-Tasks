@@ -1,10 +1,10 @@
-import { format_local, is_overdue } from '@x-tech-laboratories/x-libs/dates'
-import { task_date_of } from '@shared/schedule'
-import type { Task } from '@shared/tasks'
-import { condition_holds } from '../rules'
-import { subtree_ids } from '@x-tech-laboratories/x-libs/web/tree'
-import { chain_tag_ids_of, task_has_tag } from '../views'
-import type { DateField, DayRelation, SearchContext, SearchQuery, TextField, TextMatch } from './types'
+import { format_local, is_overdue } from '@x-tech-laboratories/x-app/dates'
+import { task_date_of } from '../../shared/schedule.ts'
+import type { Task } from '../../shared/tasks.ts'
+import { condition_holds } from '../rules.ts'
+import { subtree_ids } from '@x-tech-laboratories/x-app/web/tree'
+import { chain_tag_ids_of, task_has_tag } from '../views.ts'
+import type { DateField, DayRelation, SearchContext, SearchQuery, TextField, TextMatch } from './types.ts'
 
 // ============================================================================
 // Terms

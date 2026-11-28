@@ -1,11 +1,9 @@
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-import { keep_giving_notices } from '../src/daemon/notices'
-import { open_task_database } from '../src/daemon/node_task_database'
-import { add_task, close_task_database, get_pomodoro, set_setting, set_task_reminders, set_task_schedule, start_pomodoro, start_timer } from '../src/shared/task_database'
+import { keep_giving_notices, notice_services } from '../src/daemon/notices.ts'
+import { close_test_database, open_test_database, store, test_database } from './store.ts'
+
+const { add_task, get_pomodoro, set_setting, set_task_reminders, set_task_schedule, start_pomodoro, start_timer } = store
 
 // ============================================================================
 // Setup
@@ -14,7 +12,7 @@ import { add_task, close_task_database, get_pomodoro, set_setting, set_task_remi
 // Every notification the daemon would put on the screen.
 const shown = vi.hoisted(() => [] as { title: string; body: string; key: string; url?: string }[])
 
-vi.mock('@x-tech-laboratories/x-libs/agent/desktop_notify', () => ({
+vi.mock('@x-tech-laboratories/x-app/agent/desktop_notify', () => ({
   Notifier: class {
     show(frame: { title: string; body: string; key: string; url?: string }): Promise<void> {
       shown.push(frame)
@@ -24,27 +22,24 @@ vi.mock('@x-tech-laboratories/x-libs/agent/desktop_notify', () => ({
   }
 }))
 
-let folder: string
 let stop = (): void => {}
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout', 'Date'] })
   vi.setSystemTime(new Date(2026, 10, 19, 9, 0))
   shown.length = 0
-  folder = mkdtempSync(join(tmpdir(), 'x-tasks-notices-'))
-  open_task_database(join(folder, 'tasks.db'))
+  open_test_database()
 })
 
 afterEach(() => {
   stop()
   stop = () => {}
-  close_task_database()
-  rmSync(folder, { recursive: true, force: true })
+  close_test_database()
   vi.useRealTimers()
 })
 
 function start(announce_change = (): void => {}): void {
-  stop = keep_giving_notices({ icon_path: '/icon.png', announce_change, on_error: (message) => console.error(message) })
+  stop = keep_giving_notices({ database: test_database, icon_path: '/icon.png', announce_change, on_error: (message) => console.error(message) })
 }
 
 // ============================================================================
@@ -134,4 +129,27 @@ it('stops showing notices once stopped', async () => {
 
   await vi.advanceTimersByTimeAsync(11 * 60_000)
   expect(shown).toEqual([])
+})
+
+// ============================================================================
+// Services
+// ============================================================================
+
+it('gives notices from the desktop daemon only, telling its windows of a Pomodoro phase ending', async () => {
+  const task = add_task('Write', null, [], null)
+  start_pomodoro(task.id, new Date().toISOString())
+  const announce = vi.fn()
+  const context = { database: test_database, icon_path: '/icon.png', announce } as unknown as Parameters<typeof notice_services>[0]
+
+  const server = await notice_services({ ...context, kind: 'server' })
+  await vi.advanceTimersByTimeAsync(25 * 60_000 + 2000)
+  expect(shown).toEqual([])
+  await server.stop()
+
+  start_pomodoro(task.id, new Date().toISOString())
+  const desktop = await notice_services({ ...context, kind: 'desktop' })
+  await vi.advanceTimersByTimeAsync(25 * 60_000 + 2000)
+  expect(shown).toEqual([expect.objectContaining({ key: 'pomodoro' })])
+  expect(announce).toHaveBeenCalled()
+  await desktop.stop()
 })

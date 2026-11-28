@@ -1,7 +1,7 @@
-import { create_history, type Version } from '@x-tech-laboratories/x-libs/history'
+import { create_history, type Version } from '@x-tech-laboratories/x-app/history'
 
-import { is_same_snapshot, normalized_snapshot, type SnapshotLink, type TaskSnapshot, type TaskVersion } from './versions'
-import type { SqlDatabase } from '@x-tech-laboratories/x-libs/sql'
+import { is_same_snapshot, normalized_snapshot, type SnapshotLink, type TaskSnapshot, type TaskVersion } from './versions.ts'
+import type { SqlDatabase } from '@x-tech-laboratories/x-app/sql'
 
 // ============================================================================
 // Snapshots

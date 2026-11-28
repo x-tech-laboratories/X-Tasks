@@ -1,6 +1,6 @@
-import { links_of, task_and_ancestors, type RuleCondition, type Tag, type TagGroup, type TagHolder, type TagRule, type Task } from '@shared/tasks'
-import { days_between, is_overdue, parse_local } from '@x-tech-laboratories/x-libs/dates'
-import { subtree_ids } from '@x-tech-laboratories/x-libs/web/tree'
+import { links_of, task_and_ancestors, type RuleCondition, type Tag, type TagGroup, type TagHolder, type TagRule, type Task } from '../shared/tasks.ts'
+import { days_between, is_overdue, parse_local } from '@x-tech-laboratories/x-app/dates'
+import { subtree_ids } from '@x-tech-laboratories/x-app/web/tree'
 
 // ============================================================================
 // Conditions

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { FRESH_IDLE_WATCH, step_idle_watch, type IdleWatch } from '../src/web/idle'
+import { FRESH_IDLE_WATCH, step_idle_watch, type IdleWatch } from '../src/web/idle.ts'
 
 // ============================================================================
 // Helpers

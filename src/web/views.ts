@@ -1,9 +1,9 @@
-import type { Settings, TagMatch, TagScope, TagSelection, TaskDateField } from '@shared/settings'
-import { task_and_ancestors, type Tag, type TagGroup, type Task, type View } from '@shared/tasks'
-import { has_time } from '@x-tech-laboratories/x-libs/dates'
-import { task_date_of } from '@shared/schedule'
-import { rule_matches } from './rules'
-import { nest, path_names, subtree_ids, type TreeNode } from '@x-tech-laboratories/x-libs/web/tree'
+import type { Settings, TagMatch, TagScope, TagSelection, TaskDateField } from '../shared/settings.ts'
+import { task_and_ancestors, type Tag, type TagGroup, type Task, type View } from '../shared/tasks.ts'
+import { has_time } from '@x-tech-laboratories/x-app/dates'
+import { task_date_of } from '../shared/schedule.ts'
+import { rule_matches } from './rules.ts'
+import { nest, path_names, subtree_ids, type TreeNode } from '@x-tech-laboratories/x-app/web/tree'
 
 export type { View }
 

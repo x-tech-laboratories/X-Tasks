@@ -1,4 +1,4 @@
-# Linux packages of the desktop app: `npm run dist` writes an AppImage and a Flatpak bundle to dist/.
+# Linux packages of the desktop app outside Nix: `npm run dist` writes an AppImage and a Flatpak bundle to dist/.
 appId: com.xtechlaboratories.xtasks
 productName: X-Tasks
 executableName: x-tasks
