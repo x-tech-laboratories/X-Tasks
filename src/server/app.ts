@@ -15,6 +15,7 @@ import { register_web_folder } from '@x-tech-laboratories/x-libs/server/web_fold
 
 import { create_bridge_handlers, type BridgeContext } from './bridge_handlers.ts'
 import { call_params } from './call_params.ts'
+import { register_mcp_route } from './mcp_route.ts'
 import { open_database } from '@shared/task_database'
 import { task_item_methods } from '@shared/task_items'
 import { create_task_sync_peer } from '@shared/task_sync_peer'
@@ -114,6 +115,8 @@ export async function build_app(options: AppOptions): Promise<FastifyInstance> {
         register_call_table(api, '/sync', sync_device_methods(sync), { is_read_only })
       }
       register_bridge_calls(api, handlers, changes)
+      // A change made through MCP is announced to every page, since no page made it.
+      register_mcp_route(api, () => changes.announce_change())
     },
     { prefix: '/api' }
   )

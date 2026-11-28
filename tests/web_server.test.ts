@@ -256,3 +256,40 @@ describe('the page and its events', () => {
     controller.abort()
   })
 })
+
+// ============================================================================
+// MCP
+// ============================================================================
+
+describe('the MCP endpoint', () => {
+  async function rpc(headers: Record<string, string>, method: string, params: Record<string, unknown>) {
+    return app.inject({
+      method: 'POST',
+      url: '/api/mcp',
+      headers: { ...headers, 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+      payload: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params })
+    })
+  }
+
+  it('refuses a call without a token and one with a read-only token', async () => {
+    expect((await rpc({}, 'tools/list', {})).statusCode).toBe(401)
+    expect((await rpc(await read_only_token(), 'tools/list', {})).statusCode).toBe(403)
+  })
+
+  it('answers the MCP handshake and lists the task tools with a token', async () => {
+    const hello = await rpc(bearer, 'initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'tests', version: '1' } })
+    expect(hello.statusCode).toBe(200)
+    expect(hello.json().result.serverInfo.name).toBeTruthy()
+
+    const listed = await rpc(bearer, 'tools/list', {})
+    const names = listed.json().result.tools.map((tool: { name: string }) => tool.name)
+    expect(names).toEqual(expect.arrayContaining(['list_tasks', 'add_task', 'get_item_texts']))
+  })
+
+  it('runs a tool against the server database', async () => {
+    const added = await rpc(bearer, 'tools/call', { name: 'add_task', arguments: { title: 'Added through MCP' } })
+    expect(added.json().result.isError).toBeFalsy()
+    const tasks = (await app.inject({ method: 'POST', url: '/api/list_tasks', headers: bearer })).json()
+    expect(tasks.map((task: { title: string }) => task.title)).toContain('Added through MCP')
+  })
+})
