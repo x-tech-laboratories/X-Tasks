@@ -1,9 +1,10 @@
 # Changelog
 
 What has shipped, newest first. Work still to do is in [ROADMAP.md](ROADMAP.md). The Android app,
-AppImage and Flatpak are released together, as `v1.0.<build>` on every push to `main`.
+AppImage and Flatpak are released together on every push to `main`, as `v<version>.<build>` such as `v1.1.0.<build>`;
+releases before 1.1.0 were `v1.0.<build>`, up to `v1.0.167`.
 
-## Unreleased
+## 1.1.0 — Unreleased
 
 ### Added
 
