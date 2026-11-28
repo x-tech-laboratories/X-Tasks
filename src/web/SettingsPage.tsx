@@ -646,7 +646,7 @@ export function SettingsPage({ settings, tags, tag_groups, tasks, on_change, on_
                 hint="The headings a view puts its tasks under when no grouping is saved for it. Upcoming always goes by date."
                 as_label
               >
-                <Select bare label="Default grouping" options={grouping_choices(tag_groups).map(({ value, label }): [typeof value, string] => [value, label])} value={settings.task_grouping} on_change={(value) => on_change('task_grouping', value)} />
+                <Select bare label="Default grouping" options={grouping_choices(tag_groups, tags).map(({ value, label }): [typeof value, string] => [value, label])} value={settings.task_grouping} on_change={(value) => on_change('task_grouping', value)} />
               </SettingRow>
 
               <SettingRow
@@ -1423,7 +1423,7 @@ function SavedGroupings({ groupings, tags, tag_groups, on_change }: SavedGroupin
         return (
           <SettingRow key={key} label={title}>
             <select value={grouping} onChange={(event) => on_change({ ...groupings, [key]: event.currentTarget.value as TaskGrouping })} aria-label={`Grouping for ${title}`}>
-              {grouping_choices(tag_groups).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+              {grouping_choices(tag_groups, tags).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
             </select>
             <span className="row-actions">
               <button

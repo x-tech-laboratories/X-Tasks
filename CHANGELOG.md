@@ -7,6 +7,9 @@ AppImage and Flatpak are released together, as `v1.0.<build>` on every push to `
 
 ### Added
 
+- A level picker beside Group by for a group with nested tags: at the top level a task under Work › Clients › Acme
+  shows under Work, each deeper level splits the headings and board columns further, and the deepest gives every tag
+  its own heading; the Settings groupings list each level too
 - The four read-only item calls every X-app answers, `list_item_kinds`, `search_items`, `get_items` and
   `list_item_changes`, on the server's API, the daemon and the MCP endpoint, so another program can search tasks,
   read them and follow every change, deletions included; a read-only token may make them and the other read calls

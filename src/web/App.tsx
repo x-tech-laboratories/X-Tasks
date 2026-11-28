@@ -45,7 +45,7 @@ import { ChecklistPage } from './ChecklistPage'
 import { pomodoro_ended_message, pomodoro_seconds, type PomodoroState } from '@shared/pomodoro'
 import { FRESH_IDLE_WATCH, step_idle_watch, type AwaySpan } from './idle'
 import { coming_repeats, group_by_date, is_within_ranges, range_of, shown_ranges } from './dates'
-import { group_by_tag, grouping_choices, grouping_tag_group, saved_grouping, view_key, view_of_key, with_view_grouping } from './grouping'
+import { group_by_tag, grouping_choices, grouping_level, grouping_tag_group, grouping_without_level, saved_grouping, tag_grouping, tag_levels, view_key, view_of_key, with_view_grouping } from './grouping'
 import { format_local, parse_local } from '@x-tech-laboratories/x-libs/dates'
 import { next_schedule, overdue_repeat_schedule, recurrence_anchor, rescheduled, task_date_of, with_recurrence } from '@shared/schedule'
 import {
@@ -1059,17 +1059,19 @@ export function App({ account }: { account?: SignedInAccount }) {
   const picked_grouping = (settings.grouping_memory === 'on_demand' ? unsaved_groupings[view_key(selected_view)] : undefined) ?? stored_grouping
   const has_unsaved_grouping = picked_grouping !== stored_grouping
   const grouped_tag_group = is_upcoming ? null : grouping_tag_group(picked_grouping, tag_groups)
+  const grouped_levels = grouped_tag_group ? tag_levels(grouped_tag_group, tags) : 1
+  const grouped_level = Math.min(grouping_level(picked_grouping), grouped_levels)
   const is_grouped_by_date = is_upcoming || picked_grouping === 'date'
   const is_grouped = is_grouped_by_date || grouped_tag_group !== null
   const repeats = is_upcoming ? coming_repeats(shown_tasks, settings.task_date_field, now, settings.upcoming_repeat_days).filter((repeat) => range_of(repeat.task_date, date_ranges)) : []
   const task_groups = grouped_tag_group
-    ? group_by_tag(task_tree, grouped_tag_group, tags, task_tags_of)
+    ? group_by_tag(task_tree, grouped_tag_group, tags, task_tags_of, grouped_level)
     : is_grouped_by_date ? group_by_date(task_tree, repeats, settings.task_date_field, now, is_sorted, date_ranges) : []
   const shown_grouping = is_grouped ? picked_grouping : 'none'
 
   // The board puts its columns by the grouping too, and with none picked it splits open tasks from done ones.
   const board_columns = layout !== 'board' ? []
-    : grouped_tag_group ? tag_columns(task_tree, grouped_tag_group, tags, task_tags_of)
+    : grouped_tag_group ? tag_columns(task_tree, grouped_tag_group, tags, task_tags_of, grouped_level)
       : is_grouped_by_date ? date_columns(task_tree, settings.task_date_field, now, is_sorted, date_ranges) : status_columns(task_tree)
 
   // Every row on screen from top to bottom, leaving out those inside collapsed tasks; only these can be picked.
@@ -1432,7 +1434,7 @@ export function App({ account }: { account?: SignedInAccount }) {
           {!is_upcoming && layout !== 'calendar' && layout !== 'gantt' && (
             <select
               className={is_grouped ? 'active' : undefined}
-              value={shown_grouping}
+              value={grouping_without_level(shown_grouping)}
               onChange={(event) => pick_grouping(event.currentTarget.value as TaskGrouping)}
               aria-label="Group by"
               title="Show tasks under headings by date or by the tags of a group"
@@ -1440,6 +1442,20 @@ export function App({ account }: { account?: SignedInAccount }) {
               {grouping_choices(tag_groups).map(({ value, label }) => (
                 <option key={value} value={value}>
                   {label}
+                </option>
+              ))}
+            </select>
+          )}
+          {!is_upcoming && layout !== 'calendar' && layout !== 'gantt' && grouped_tag_group && grouped_levels > 1 && (
+            <select
+              value={grouped_level}
+              onChange={(event) => pick_grouping(tag_grouping(grouped_tag_group.id, Number(event.currentTarget.value)))}
+              aria-label="Group level"
+              title="How deep into nested tags the headings go; tasks under deeper tags show under their parent"
+            >
+              {Array.from({ length: grouped_levels }, (_, index) => (
+                <option key={index} value={index + 1}>
+                  {index === 0 ? 'Top level' : `Level ${index + 1}`}
                 </option>
               ))}
             </select>
