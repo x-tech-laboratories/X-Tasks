@@ -94,6 +94,8 @@ Turn on **MCP server** in Settings to let AI assistants on this computer read an
 claude mcp add --transport http x-tasks http://127.0.0.1:3917/mcp
 ```
 
+The web server offers the same tools at `/api/mcp` to a signed-in token, as [the server guide](docs/developer/web-server.md) shows.
+
 It offers tools to list tasks and tags, add, update, move, complete, reopen, tag, untag and remove tasks, to add,
 update and remove tag groups and plain tags, and to list, start and stop timers. The read-only item calls every
 X-app answers, `list_item_kinds`, `search_items`, `get_items` and `list_item_changes`, and `get_item_texts`, which

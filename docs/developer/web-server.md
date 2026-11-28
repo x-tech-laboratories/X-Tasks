@@ -26,6 +26,13 @@ Without a token the server only listens on a loopback address. Run `npm run serv
 The server takes its own daily backups and runs its own MCP server, configured from its settings like the desktop
 app's.
 
+It also answers MCP at `POST /api/mcp`, behind the same sign-in as the other calls, so an assistant on another machine
+reaches the tasks with one of an account's access tokens. A read-only token is refused there, since a tool may change tasks.
+
+```sh
+claude mcp add --transport http x-tasks https://tasks.example.org/api/mcp --header "Authorization: Bearer <token>"
+```
+
 ## NixOS
 
 `nix build .#server` builds the packaged server. The flake's NixOS module runs it as a service:
