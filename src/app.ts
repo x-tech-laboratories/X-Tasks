@@ -86,6 +86,8 @@ export const app = define_app({
   token_prefix: 'xtk',
   link_scheme: 'x-tasks',
   local_mcp: { default_port: 3917 },
+  // The theme follows the tasks to every device, as it always has.
+  synced_theme: true,
   // Every version is kept until the user chooses, as before pruning was turned on.
   history_days: 0,
   features: [{ ...tasks_feature, on_open: send_older_history }],

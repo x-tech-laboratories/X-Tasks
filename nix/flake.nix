@@ -36,6 +36,8 @@
 
         devShells.default = x-app.lib.shell pkgs app;
         devShells.android = x-app.lib.android_shell nixpkgs system;
+        # The Android shell plus an emulator: `x-tasks-emulator` starts it, `x-tasks-emulator-install` builds and runs the app on it.
+        devShells.android-emulator = x-app.lib.android_emulator_shell nixpkgs system app;
       }
     ) // {
       # X-App's services.x-tasks, with the older services.x-tasks-server names still taken.

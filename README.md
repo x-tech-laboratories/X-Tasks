@@ -65,10 +65,10 @@ Save dialog and the idle time.
 
 ### AppImage and Flatpak
 
-`npm run dist` builds both with electron-builder, set up in `electron-builder.yml`. The Flatpak needs
-`flatpak` and `flatpak-builder` on the build machine and the Flathub remote added, from which it installs
-the Freedesktop runtime and the Electron base app. CI builds both on every push to `main`, and a version tag
-such as `v1.2.3` attaches them to the same release as the Android APK.
+`npm run dist` builds both with electron-builder, from `config/electron-builder.mjs` on X-App's preset. The Flatpak
+needs `flatpak` and `flatpak-builder` on the build machine and the Flathub remote added, from which it installs
+the Freedesktop runtime and the Electron base app. CI builds both on every push to `main` with X-App's `app-linux`
+action and attaches them to that push's release, beside the Android APK.
 
 ```sh
 flatpak install --user dist/x-tasks-x86_64.flatpak
@@ -215,22 +215,34 @@ cd android && ./gradlew assembleDebug   # android/app/build/outputs/apk/debug/ap
 ```
 
 `android/` is not kept in git: `x-app-android` makes the Capacitor project from its template when it is missing, with
-X-App's version and signing settings and the icons from `resources/icon.svg`.
+X-App's version and signing settings, its network rule and the icons from `resources/icon.svg`.
+
+To try the app without a phone, use the emulator shell, which adds an Android 36 emulator:
+
+```sh
+nix develop ./nix#android-emulator
+x-tasks-emulator &          # starts the emulator; its virtual device lives in ~/.local/share/x-tasks/avd
+x-tasks-emulator-install    # builds the app, then installs and opens it on the emulator only
+```
+
+`adb -s emulator-5554 reverse tcp:3918 tcp:3918` lets the emulator sync with a local server.
 
 Install it with `adb install --user 0 -r app/build/outputs/apk/debug/app-debug.apk`. Without
 `--user 0`, a Samsung phone also installs it into its Dual Apps profile and shows two icons.
 
-Every push to `main` builds the APK on GitHub Actions with X-App's `app-android` action, kept as the run's artifact,
-and a version tag such as `v1.2.3` publishes it as a release, signed with the `ANDROID_KEYSTORE_BASE64`,
-`ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS` secrets.
+Every push to `main` builds the APK with X-App's `app-android` action, signed with the `ANDROID_KEYSTORE_BASE64`,
+`ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS` secrets, and X-App's `app-release` publishes it as the
+[latest release](https://github.com/x-tech-laboratories/X-Tasks/releases/latest), `v<version>.<run>`, with the
+AppImage and Flatpak beside it. A push without the key publishes nothing.
 [Add it to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/x-tech-laboratories/X-Tasks)
-to install it and get each release as an update. The release key is made once, inside
-`nix develop ./nix#android`, with `scripts/android-signing-key.sh`. It saves the key and its password
+to install it and get each build as an update. The release key is made once, inside
+`nix develop ./nix#android`, with X-App's `npx x-app-android-key`. It saves the key and its password
 in `~/.local/share/x-tasks/signing` and uploads them as repository secrets. Back that folder up:
 Android installs an update only if it carries the same key. A debug build carries a different key,
 so it must be uninstalled before a release build will install.
 
-Android only allows https, so the server must sit behind TLS. For a server whose certificate comes from a
+Android only allows https, so the server must sit behind TLS; plain http works only to `localhost`,
+for testing through `adb reverse tcp:3918 tcp:3918`. For a server whose certificate comes from a
 private or self-signed authority, paste that authority's PEM certificate under **Trusted certificate
 authority** in the Sync settings; the app then accepts certificates it signed, and still refuses
 expired ones or ones for another host. The phone keeps no backups of its

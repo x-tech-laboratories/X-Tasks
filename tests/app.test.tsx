@@ -71,12 +71,12 @@ describe('the frame', () => {
     expect(screen.queryByText('Write report')).toBeNull()
   })
 
-  test('the theme row in the sidebar foot sets the next theme on the page, kept on this device', async () => {
-    const { settings_api } = await show_app()
+  test('the theme row in the sidebar foot saves the next theme as a synced setting and sets it on the page', async () => {
+    const { settings_api } = await show_app({ theme: 'system' } as never)
 
     fireEvent.click(screen.getByRole('button', { name: 'System theme' }))
 
-    expect(settings_api.set_setting).not.toHaveBeenCalledWith('theme', expect.anything())
+    expect(settings_api.set_setting).toHaveBeenCalledWith('theme', 'light')
     expect(document.documentElement.dataset.theme).toBe('light')
   })
 

@@ -3,7 +3,6 @@ name: CI
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -22,52 +21,33 @@ jobs:
         with:
           targets: ./nix#default ./nix#desktop
 
-  # Every push to main builds the Android package once the tests pass, signed when the repository holds the release
-  # key, and a version tag such as v1.2.3 publishes it as a release, which Obtainium follows.
+  # Every push to main builds the Android package once the tests pass, signed with the key x-app-android-key made.
   android:
     needs: ci
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: x-tech-laboratories/X-App/.github/actions/app-android@main
         with:
+          release: push
           keystore-base64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           keystore-password: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           key-alias: ${{ secrets.ANDROID_KEY_ALIAS }}
 
-  # The AppImage and Flatpak bundle for desktops without Nix, kept as the run's artifact and added to a version tag's
-  # release once the Android job has made it.
+  # Every push to main builds the desktop app's AppImage and Flatpak bundle once the tests pass.
   linux:
-    needs: android
-    if: github.event_name != 'pull_request'
+    needs: ci
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: x-tech-laboratories/X-App/.github/actions/app-linux@main
+
+  # Each push to main is published as the latest release, v<version>.<run>, with the APK, the AppImage and the Flatpak,
+  # which Obtainium follows.
+  release:
+    needs: [android, linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        with:
-          node-version: 24
-          cache: npm
-      # electron-builder's Flatpak target installs the Freedesktop runtime and the Electron base app from Flathub.
-      - name: Install the Flatpak tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y flatpak flatpak-builder
-          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-      - run: npm ci
-      - name: Build the AppImage and the Flatpak bundle
-        run: npm run dist
-      - uses: actions/upload-artifact@v4
-        with:
-          name: linux
-          path: |
-            dist/*.AppImage
-            dist/*.flatpak
-      - name: Add them to the release
-        if: startsWith(github.ref, 'refs/tags/v')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$GITHUB_REF_NAME" dist/*.AppImage dist/*.flatpak --repo "$GITHUB_REPOSITORY"
+      - uses: x-tech-laboratories/X-App/.github/actions/app-release@main

@@ -23,7 +23,7 @@ tasks, tags and groups for them.
 ## CI
 
 `.github/workflows/ci.yml` runs on every push and pull request to `main`: X-App's `app-ci` action (build, tests with the
-coverage floor, lint), `app-nix` building `./nix#default` and `./nix#desktop`, and on `main` the Android and Linux packages.
+coverage floor, lint), `app-nix` building `./nix#default` and `./nix#desktop`, and on each push to `main` the Android and Linux packages, published together as that push's release.
 `.github/workflows/android.yml` builds the release APK, the AppImage and the Flatpak on pushes to `main` and publishes them as one release.
 
 ## Code style

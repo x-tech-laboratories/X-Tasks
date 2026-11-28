@@ -408,4 +408,4 @@ export const task_setting_specs: Record<string, SettingSpec> = Object.fromEntrie
 )
 
 // Keys an older version kept that a settings file may still hold, taken in without a spec of their own.
-export const OLDER_SETTING_KEYS = ['theme', 'group_by_date', 'prune_history', 'auto_backup', 'auto_backups_to_keep', 'mcp_enabled', 'mcp_port', 'start_at_login', 'keep_running_in_background', 'show_tray_icon']
+export const OLDER_SETTING_KEYS = ['group_by_date', 'prune_history', 'auto_backup', 'auto_backups_to_keep', 'mcp_enabled', 'mcp_port', 'start_at_login', 'keep_running_in_background', 'show_tray_icon']

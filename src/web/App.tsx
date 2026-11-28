@@ -9,7 +9,7 @@ import { toggled, with_range } from '@x-tech-laboratories/x-app/web/selection'
 import { use_now } from '@x-tech-laboratories/x-app/web/react/time'
 import type { AppChrome } from '@x-tech-laboratories/x-app/app/web/settings_page'
 import { toast, undoable, type Undoable } from '@x-tech-laboratories/x-app/web/react/toasts'
-import { DEFAULT_SETTINGS, DETAIL_WIDTH_RANGE, type Settings, type TaskGrouping, type TaskRelationship, type ViewLayout } from '../shared/settings.ts'
+import { DEFAULT_SETTINGS, DETAIL_WIDTH_RANGE, SIDEBAR_WIDTH_RANGE, type Settings, type TaskGrouping, type TaskRelationship, type ViewLayout } from '../shared/settings.ts'
 import { EMPTY_RULE, can_link, task_and_ancestors, waits_on_by_task, type Completion, type CompletionLogChange, type Tag, type TagGroup, type TagRule, type Task, type TaskSchedule } from '../shared/tasks.ts'
 import { completions_after, task_history, task_streak, type RoutineStreak } from '../shared/streaks.ts'
 import { due_reminders, reminder_body } from '../shared/reminders.ts'
@@ -1564,6 +1564,14 @@ export function use_tasks_chrome(parts: readonly string[]): AppChrome {
     ),
     sidebar,
     main_class: 'task_main',
+    // The sidebar's width, dragged on this device and kept in its own setting.
+    sidebar_width: {
+      default_width: DEFAULT_SETTINGS.sidebar_width,
+      min: SIDEBAR_WIDTH_RANGE.min,
+      max: SIDEBAR_WIDTH_RANGE.max,
+      width: settings.sidebar_width,
+      on_change: (width, done) => (done ? void change_setting('sidebar_width', width) : show_setting('sidebar_width', width))
+    },
     contained: true,
     // Given open or closed, so the task view keeps its place and its state as a task opens and closes.
     side_pane: {

@@ -73,7 +73,7 @@ export function install_fake_bridge(data: { tasks?: Task[]; tags?: Tag[]; tag_gr
     get_idle_seconds: vi.fn(async () => 0),
     save_text_file: vi.fn(async () => true)
   }
-  const desktop = { get_desktop_settings: vi.fn(async () => ({ show_tray_icon: true, keep_running_in_background: true, start_at_login: true })), set_desktop_setting: vi.fn(async () => undefined), quit_completely: vi.fn(async () => undefined), get_idle_seconds: settings_api.get_idle_seconds, save_text_file: settings_api.save_text_file }
+  const desktop = { get_desktop_settings: vi.fn(async () => ({ show_tray_icon: true, keep_running_in_background: true, start_at_login: true })), set_desktop_setting: vi.fn(async () => undefined), quit_completely: vi.fn(async () => undefined), get_idle_seconds: settings_api.get_idle_seconds, save_text_file: settings_api.save_text_file, set_window_theme: vi.fn(async () => undefined), get_data_paths: vi.fn(async () => ({ database: '/tmp/tasks.db', backups: '/tmp/backups' })), show_data_path: vi.fn(async () => undefined) }
 
   set_page_api({
     host: settings_api.host,
