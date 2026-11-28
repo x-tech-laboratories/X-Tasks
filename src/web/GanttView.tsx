@@ -2,10 +2,10 @@ import Gantt, { type GanttTask } from 'frappe-gantt'
 import './gantt.css'
 import { useEffect, useRef } from 'react'
 
-import type { GanttScale } from '@shared/settings'
-import { days_between, parse_local } from '@x-tech-laboratories/x-libs/dates'
-import type { Task, TaskSchedule } from '@shared/tasks'
-import { day_span_schedule, shifted_schedule, task_span } from './timeline'
+import type { GanttScale } from '../shared/settings.ts'
+import { days_between, parse_local } from '@x-tech-laboratories/x-app/dates'
+import type { Task, TaskSchedule } from '../shared/tasks.ts'
+import { day_span_schedule, shifted_schedule, task_span } from './timeline.ts'
 
 // ============================================================================
 // Gantt view

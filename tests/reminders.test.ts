@@ -1,9 +1,10 @@
-import { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { due_reminders, MISSED_REMINDER_LIMIT_MS, reminder_body } from '../src/shared/reminders'
-import { add_task, attach_task_database, close_task_database, list_task_versions, list_tasks, set_task_reminders, set_task_schedule } from '../src/shared/task_database'
-import { make_task } from './fixtures'
+import { due_reminders, MISSED_REMINDER_LIMIT_MS, reminder_body } from '../src/shared/reminders.ts'
+import { open_test_database, close_test_database, store } from './store.ts'
+
+const { add_task, list_task_versions, list_tasks, set_task_reminders, set_task_schedule } = store
+import { make_task } from './fixtures.ts'
 
 // ============================================================================
 // Helpers
@@ -89,8 +90,8 @@ describe('reminders of a task\'s own', () => {
 })
 
 describe('stored reminders', () => {
-  beforeEach(() => attach_task_database(new DatabaseSync(':memory:'), ':memory:'))
-  afterEach(() => close_task_database())
+  beforeEach(() => open_test_database())
+  afterEach(() => close_test_database())
 
   it('keeps them earliest first, each once, moves them with a schedule that carries them, and records them in history', () => {
     const task = add_task('Call the plumber', null, [], null)

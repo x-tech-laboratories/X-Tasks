@@ -1,5 +1,5 @@
-import type { TagGroup } from '@shared/tasks'
-import { ordered_columns } from '@x-tech-laboratories/x-libs/web/tables'
+import type { TagGroup } from '../shared/tasks.ts'
+import { ordered_columns } from '@x-tech-laboratories/x-app/web/tables'
 
 // ============================================================================
 // Task detail sections

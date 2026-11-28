@@ -1,61 +1,57 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 
-import { cx } from '@x-tech-laboratories/x-libs/web/dom'
-import { theme_choice, type Theme } from '@x-tech-laboratories/x-libs/web/theme'
-import { SearchBox, Segmented } from '@x-tech-laboratories/x-libs/web/react/controls'
-import { PageHeading, SelectionBar } from '@x-tech-laboratories/x-libs/web/react/layout'
-import { open_context_menu, type MenuItem } from '@x-tech-laboratories/x-libs/web/react/menus'
-import { use_shortcuts } from '@x-tech-laboratories/x-libs/web/react/shortcuts'
-import { toggled, with_range } from '@x-tech-laboratories/x-libs/web/selection'
-import { use_now } from '@x-tech-laboratories/x-libs/web/react/time'
-import { Shell, shell_labels, type ShellLabels } from '@x-tech-laboratories/x-libs/web/react/shell'
-import { toast, undoable, type Undoable } from '@x-tech-laboratories/x-libs/web/react/toasts'
-import { DEFAULT_SETTINGS, DETAIL_WIDTH_RANGE, SIDEBAR_WIDTH_RANGE, type Settings, type TaskGrouping, type TaskRelationship, type ViewLayout } from '@shared/settings'
-import { EMPTY_RULE, can_link, task_and_ancestors, waits_on_by_task, type Completion, type CompletionLogChange, type Tag, type TagGroup, type TagRule, type Task, type TaskSchedule } from '@shared/tasks'
-import { completions_after, task_history, task_streak, type RoutineStreak } from '@shared/streaks'
-import { due_reminders, reminder_body } from '@shared/reminders'
-import { break_message, estimate_left_seconds, FRESH_BREAK_COUNT, step_break_reminder, running_entries, seconds_by_day, short_time_label, stopped_entries, task_entries, total_seconds, type TimeEntry } from '@shared/time_tracking'
-// A file of its own rather than inlined, since the page's policy allows no data: images.
-import app_icon from '../../resources/icon.svg?no-inline'
-import type { SignedInAccount } from './SignedIn'
-import { BACK_EVENT } from './back_navigation'
-import { BoardView, DONE_COLUMN, NO_TAG_COLUMN, OPEN_COLUMN, date_columns, status_columns, tag_columns } from './BoardView'
-import { CalendarView } from './CalendarView'
-import { HistoryPage } from './HistoryPage'
-import { ReportsPage } from './ReportsPage'
-import { ReschedulePopup } from './ReschedulePopup'
-import { SyncCertificatePrompt } from '@x-tech-laboratories/x-libs/web/react/certificates'
-import { FilterDialog } from './FilterDialog'
-import { GANTT_SCALE_CHOICES, GanttView } from './GanttView'
-import { TASK_LAYOUT_CHOICES, is_same_layout, saved_layout, with_view_layout } from './layouts'
-import { AddTaskRow, SyntaxPreview } from './SyntaxHelp'
-import { query_matches, syntax_by_id, type SyntaxContext } from './syntax'
-import { GroupDialog } from './GroupDialog'
-import { SettingsPage } from './SettingsPage'
-import { TaskHistoryDialog } from './TaskHistory'
-import { Sidebar, SidebarFoot } from './Sidebar'
-import { TaskDetail, TaskDetailHead } from './TaskDetail'
-import { ordered_detail_sections } from './detail_sections'
-import { RepeatItem, TaskItem, type TaskActions } from './TaskItem'
-import { TaskTable } from './TaskTable'
-import { WorklogPage } from './WorklogPage'
-import { AwayDialog, PomodoroChip, TimerBar } from './TimeTracking'
-import { FocusView } from './FocusView'
-import { ChecklistPage } from './ChecklistPage'
-import { pomodoro_ended_message, pomodoro_seconds, type PomodoroState } from '@shared/pomodoro'
-import { FRESH_IDLE_WATCH, step_idle_watch, type AwaySpan } from './idle'
-import { coming_repeats, group_by_date, is_within_ranges, range_of, shown_ranges } from './dates'
-import { group_by_tag, grouping_choices, grouping_level, grouping_tag_group, grouping_without_level, saved_grouping, tag_grouping, tag_levels, view_key, view_of_key, with_view_grouping } from './grouping'
-import { format_local, parse_local } from '@x-tech-laboratories/x-libs/dates'
-import { next_schedule, overdue_repeat_schedule, recurrence_anchor, rescheduled, task_date_of, with_recurrence } from '@shared/schedule'
+import { cx } from '@x-tech-laboratories/x-app/web/dom'
+import { SearchBox, Segmented } from '@x-tech-laboratories/x-app/web/react/controls'
+import { PageHeading, SelectionBar } from '@x-tech-laboratories/x-app/web/react/layout'
+import { open_context_menu, type MenuItem } from '@x-tech-laboratories/x-app/web/react/menus'
+import { use_shortcuts } from '@x-tech-laboratories/x-app/web/react/shortcuts'
+import { toggled, with_range } from '@x-tech-laboratories/x-app/web/selection'
+import { use_now } from '@x-tech-laboratories/x-app/web/react/time'
+import type { AppChrome } from '@x-tech-laboratories/x-app/app/web/settings_page'
+import { toast, undoable, type Undoable } from '@x-tech-laboratories/x-app/web/react/toasts'
+import { DEFAULT_SETTINGS, DETAIL_WIDTH_RANGE, SIDEBAR_WIDTH_RANGE, type Settings, type TaskGrouping, type TaskRelationship, type ViewLayout } from '../shared/settings.ts'
+import { EMPTY_RULE, can_link, task_and_ancestors, waits_on_by_task, type Completion, type CompletionLogChange, type Tag, type TagGroup, type TagRule, type Task, type TaskSchedule } from '../shared/tasks.ts'
+import { completions_after, task_history, task_streak, type RoutineStreak } from '../shared/streaks.ts'
+import { due_reminders, reminder_body } from '../shared/reminders.ts'
+import { break_message, estimate_left_seconds, FRESH_BREAK_COUNT, step_break_reminder, running_entries, seconds_by_day, short_time_label, stopped_entries, task_entries, total_seconds, type TimeEntry } from '../shared/time_tracking.ts'
+import { calls, idle_seconds, load_settings, page, save_setting } from './api.ts'
+import { tasks_state } from './tasks_state.ts'
+import { BACK_EVENT } from './back_navigation.ts'
+import { BoardView, DONE_COLUMN, NO_TAG_COLUMN, OPEN_COLUMN, date_columns, status_columns, tag_columns } from './BoardView.tsx'
+import { CalendarView } from './CalendarView.tsx'
+import { HistoryPage } from './HistoryPage.tsx'
+import { ReportsPage } from './ReportsPage.tsx'
+import { ReschedulePopup } from './ReschedulePopup.tsx'
+import { FilterDialog } from './FilterDialog.tsx'
+import { GANTT_SCALE_CHOICES, GanttView } from './GanttView.tsx'
+import { TASK_LAYOUT_CHOICES, is_same_layout, saved_layout, with_view_layout } from './layouts.ts'
+import { AddTaskRow, SyntaxPreview } from './SyntaxHelp.tsx'
+import { query_matches, syntax_by_id, type SyntaxContext } from './syntax/index.ts'
+import { GroupDialog } from './GroupDialog.tsx'
+import { TaskHistoryDialog } from './TaskHistory.tsx'
+import { Sidebar } from './Sidebar.tsx'
+import { TaskDetail, TaskDetailHead } from './TaskDetail.tsx'
+import { ordered_detail_sections } from './detail_sections.ts'
+import { RepeatItem, TaskItem, type TaskActions } from './TaskItem.tsx'
+import { TaskTable } from './TaskTable.tsx'
+import { WorklogPage } from './WorklogPage.tsx'
+import { AwayDialog, PomodoroChip, TimerBar } from './TimeTracking.tsx'
+import { FocusView } from './FocusView.tsx'
+import { ChecklistPage } from './ChecklistPage.tsx'
+import { pomodoro_ended_message, pomodoro_seconds, type PomodoroState } from '../shared/pomodoro.ts'
+import { fresh_idle_watch, step_idle_watch, type AwaySpan } from '@x-tech-laboratories/x-app/idle_watch'
+import { coming_repeats, group_by_date, is_within_ranges, range_of, shown_ranges } from './dates.ts'
+import { group_by_tag, grouping_choices, grouping_level, grouping_tag_group, grouping_without_level, saved_grouping, tag_grouping, tag_levels, view_key, view_of_key, with_view_grouping } from './grouping.ts'
+import { format_local, parse_local } from '@x-tech-laboratories/x-app/dates'
+import { next_schedule, overdue_repeat_schedule, recurrence_anchor, rescheduled, task_date_of, with_recurrence } from '../shared/schedule.ts'
 import {
   EMPTY_TABLE_FILTERS, has_table_filters, ordered_columns, sort_task_tree, tag_ranks, task_passes_filters, without_column_filter, type LastDoneOf, type SortContext, type StreakOf,
   type TableColumn, type TableFilters
-} from './table'
-import { by_position, children_of, in_tree_order, move_for_drop, moves_for_drop, subtree_ids, type DropPlacement, type TreeMove } from '@x-tech-laboratories/x-libs/web/tree'
+} from './table.ts'
+import { by_position, children_of, in_tree_order, move_for_drop, moves_for_drop, subtree_ids, type DropPlacement, type TreeMove } from '@x-tech-laboratories/x-app/web/tree'
 import {
   CHECKLIST_VIEW_KINDS, chain_tag_ids_of, checklist_view, comes_due_between, falls_after_today, is_due_by, is_in_my_day, launch_view, my_day_for_new_task, my_day_since, nest_tasks, rule_tags_of, tag_ids_for_new_task, tag_path, task_is_in_view, view_from_address, view_title, view_with_tag_toggled, view_without_tags, type TaskNode, type View
-} from './views'
+} from './views.ts'
 
 // ============================================================================
 // Choices
@@ -76,9 +72,6 @@ const BREAK_CHECK_MS = 30_000
 // Removed tasks wait this long before the database deletes them, so the removal can be undone.
 const UNDO_DELAY_MS = 8000
 
-// The details pane's buttons keep the names they had before the pane moved into the Shell.
-const SHELL_LABELS: ShellLabels = { ...shell_labels, close_side_pane: () => 'Close details', resize_side_pane: () => 'Resize task details' }
-
 // ============================================================================
 // App
 // ============================================================================
@@ -89,8 +82,9 @@ type FilterEditing = { tag: Tag } | { group_id: string; parent_id: string | null
 // Tasks taken off the screen but not yet deleted, everything under them included, and the toast that deletes them unless undone.
 type PendingRemoval = { tasks: Task[]; toast: Undoable }
 
-// In a browser, who the page is signed in as; the desktop and phone apps keep their own tasks and have none.
-export function App({ account }: { account?: SignedInAccount }) {
+// Everything X-Tasks shows around and in its task pages, worked out on every render from the route: the views and tags in
+// the sidebar, the multibar and timers in the header, the task's details beside the page, and the tasks themselves.
+export function use_tasks_chrome(parts: readonly string[]): AppChrome {
   const [tasks, set_tasks] = useState<Task[]>([])
   const [completions, set_completions] = useState<Completion[]>([])
   const [time_entries, set_time_entries] = useState<TimeEntry[]>([])
@@ -103,9 +97,11 @@ export function App({ account }: { account?: SignedInAccount }) {
   const [selected_view, set_selected_view] = useState<View>({ kind: 'all' })
   // ?checklist in the address shows only the checklist page, on the view picked in its heading.
   const [is_checklist] = useState(() => new URLSearchParams(window.location.search).has('checklist'))
-  const [is_settings_open, set_is_settings_open] = useState(false)
-  // On a phone the sidebar is a drawer over the tasks, open only while this is set.
-  const [is_sidebar_open, set_is_sidebar_open] = useState(false)
+  // The base app's Settings and Your account take the page; the sidebar's views go back to the tasks.
+  const is_settings_open = parts[0] === 'settings' || parts[0] === 'account'
+  const set_is_settings_open = (open: boolean): void => {
+    if (!open && is_settings_open) window.location.hash = '#/tasks'
+  }
   const [multibar_text, set_multibar_text] = useState('')
   // Checklist rows made or moved while searching stay in the results until the bar's text changes, so the row being typed in never vanishes.
   const [checklist_kept_ids, set_checklist_kept_ids] = useState<string[]>([])
@@ -135,14 +131,6 @@ export function App({ account }: { account?: SignedInAccount }) {
   const [unsaved_layouts, set_unsaved_layouts] = useState<Record<string, ViewLayout>>({})
   const pending_removal = useRef<PendingRemoval | null>(null)
 
-  // The theme is a setting, so it follows the database and syncs with it.
-  const settings_ref = useRef(settings)
-  settings_ref.current = settings
-  const theme = useMemo(
-    () => theme_choice({ read: () => settings_ref.current?.theme, write: (chosen: Theme) => void change_setting('theme', chosen) }),
-    []
-  )
-
   // Tasks waiting to be deleted stay hidden when the list is fetched again.
   function without_pending(loaded_tasks: Task[]): Task[] {
     const pending_ids = new Set(pending_removal.current?.tasks.map((task) => task.id))
@@ -150,15 +138,15 @@ export function App({ account }: { account?: SignedInAccount }) {
   }
 
   useEffect(() => {
-    void window.x_tasks.list_tasks().then((loaded_tasks) => {
+    void calls().list_tasks().then((loaded_tasks) => {
       set_tasks(without_pending(loaded_tasks))
       set_has_loaded_tasks(true)
     })
-    void window.x_tasks.list_completions().then(set_completions)
-    void window.x_tasks.list_time_entries().then(set_time_entries)
-    void window.x_tasks.get_pomodoro().then(set_pomodoro)
-    void window.x_tasks.list_tag_groups().then(set_tag_groups)
-    void Promise.all([window.x_tasks.list_tags(), window.x_settings.get_settings()]).then(([loaded_tags, loaded_settings]) => {
+    void calls().list_completions().then(set_completions)
+    void calls().list_time_entries().then(set_time_entries)
+    void calls().get_pomodoro().then(set_pomodoro)
+    void calls().list_tag_groups().then(set_tag_groups)
+    void Promise.all([calls().list_tags(), load_settings()]).then(([loaded_tags, loaded_settings]) => {
       set_tags(loaded_tags)
       const addressed_view = view_from_address(window.location.search, loaded_tags)
       const checklist_settings = is_checklist ? { ...DEFAULT_SETTINGS, ...loaded_settings, ...(addressed_view && { checklist_view: addressed_view }) } : null
@@ -171,27 +159,23 @@ export function App({ account }: { account?: SignedInAccount }) {
   // Fetches everything again when another program changes the database, so its edits show without a restart.
   useEffect(
     () =>
-      window.x_tasks.on_database_changed(() => {
-        void window.x_tasks.list_tasks().then((loaded_tasks) => set_tasks(without_pending(loaded_tasks)))
-        void window.x_tasks.list_completions().then(set_completions)
-        void window.x_tasks.list_time_entries().then(set_time_entries)
-        void window.x_tasks.get_pomodoro().then(set_pomodoro)
-        void window.x_tasks.list_tag_groups().then(set_tag_groups)
-        void window.x_tasks.list_tags().then(set_tags)
+      page().on_change(() => {
+        void calls().list_tasks().then((loaded_tasks) => set_tasks(without_pending(loaded_tasks)))
+        void calls().list_completions().then(set_completions)
+        void calls().list_time_entries().then(set_time_entries)
+        void calls().get_pomodoro().then(set_pomodoro)
+        void calls().list_tag_groups().then(set_tag_groups)
+        void calls().list_tags().then(set_tags)
       }),
     []
   )
 
-  // A task link clicked in another program opens that task's details over whatever is on screen.
-  useEffect(
-    () =>
-      window.x_tasks.on_open_task?.((task_id) => {
-        set_is_settings_open(false)
-        set_is_sidebar_open(false)
-        set_selected_task_id(task_id)
-      }),
-    []
-  )
+  // A task link, such as x-tasks://task/<id> from another program or a reminder, opens that task's details over the tasks.
+  useEffect(() => {
+    if (parts[0] !== 'task' || !parts[1]) return
+    set_selected_task_id(decodeURIComponent(parts[1]))
+    window.location.replace('#/tasks')
+  }, [parts[0], parts[1]])
 
   // Puts each task into My Day when its date and time arrive, once only, so ones taken out by hand stay out.
   useEffect(() => {
@@ -214,15 +198,15 @@ export function App({ account }: { account?: SignedInAccount }) {
 
 
   // While a timer runs, notices time away from the computer, and on coming back asks what to do with it; a phone never asks, as timing away from it is usual.
-  const idle_watch = useRef(FRESH_IDLE_WATCH)
+  const idle_watch = useRef(fresh_idle_watch)
   const [away, set_away] = useState<AwaySpan | null>(null)
   const idle_minutes = settings?.idle_prompt_minutes ?? 0
-  const watches_idle = running_timers.length > 0 && idle_minutes > 0 && window.x_settings.host !== 'android'
+  const watches_idle = running_timers.length > 0 && idle_minutes > 0 && page().host !== 'android'
   useEffect(() => {
-    idle_watch.current = FRESH_IDLE_WATCH
+    idle_watch.current = fresh_idle_watch
     if (!watches_idle) return
     const look = async (): Promise<void> => {
-      const step = step_idle_watch(idle_watch.current, Date.now(), await window.x_settings.get_idle_seconds(), idle_minutes * 60, IDLE_POLL_MS)
+      const step = step_idle_watch(idle_watch.current, Date.now(), await idle_seconds(), idle_minutes * 60, IDLE_POLL_MS)
       idle_watch.current = step.watch
       if (step.away) set_away((current) => current ?? step.away)
     }
@@ -245,7 +229,7 @@ export function App({ account }: { account?: SignedInAccount }) {
   const reminder_minutes = settings?.break_reminder_minutes ?? 0
   const break_minutes = settings?.break_minutes ?? 5
   // The desktop app's daemon reminds by itself, with the window open or not.
-  const reminds_breaks = running_timers.length > 0 && reminder_minutes > 0 && window.x_settings.host !== 'desktop'
+  const reminds_breaks = running_timers.length > 0 && reminder_minutes > 0 && page().host !== 'desktop'
   useEffect(() => {
     if (!reminds_breaks) return
     const check = (): void => {
@@ -266,7 +250,7 @@ export function App({ account }: { account?: SignedInAccount }) {
   // Where no daemon moves the Pomodoro on, as in a browser or on a phone, the page does when a phase ends, and says what comes next.
   const pomodoro_ends_at = pomodoro?.phase_ends_at ?? null
   useEffect(() => {
-    if (!pomodoro_ends_at || window.x_settings.host === 'desktop') return
+    if (!pomodoro_ends_at || page().host === 'desktop') return
     const timer = setTimeout(() => void tick_pomodoro(), Math.max(0, Date.parse(pomodoro_ends_at) - Date.now()))
     return () => clearTimeout(timer)
   }, [pomodoro_ends_at])
@@ -274,7 +258,7 @@ export function App({ account }: { account?: SignedInAccount }) {
   // In a browser, a notification when a timed task comes due or one of its own reminders falls, while the page is open and notifications are allowed; clicking one opens the task.
   const tasks_ref = useRef(tasks)
   tasks_ref.current = tasks
-  const reminds_in_page = window.x_settings.host === 'web'
+  const reminds_in_page = page().host === 'web'
   const reminds_of_dates = Boolean(settings?.remind_due_tasks)
   const date_field = settings?.task_date_field ?? 'due'
   const lead_minutes = settings?.reminder_lead_minutes ?? 0
@@ -328,8 +312,7 @@ export function App({ account }: { account?: SignedInAccount }) {
     set_selected_view(view)
     set_picked_task_ids([])
     set_is_settings_open(false)
-    set_is_sidebar_open(false)
-    void window.x_settings.set_setting('last_view', view)
+    void save_setting('last_view', view)
   }
 
   // The phone's Back button closes whatever sits on top, from a menu down to Settings, as Android apps do.
@@ -342,14 +325,13 @@ export function App({ account }: { account?: SignedInAccount }) {
       else if (editing_group) set_editing_group(null)
       else if (picked_task_ids.length > 0) set_picked_task_ids([])
       else if (selected_task_id) set_selected_task_id(null)
-      else if (is_sidebar_open) set_is_sidebar_open(false)
       else if (is_settings_open) set_is_settings_open(false)
       else return
       event.preventDefault()
     }
     window.addEventListener(BACK_EVENT, step_back)
     return () => window.removeEventListener(BACK_EVENT, step_back)
-  }, [rescheduling_task_ids, filter_editing, editing_group, picked_task_ids, selected_task_id, is_sidebar_open, is_settings_open])
+  }, [rescheduling_task_ids, filter_editing, editing_group, picked_task_ids, selected_task_id, is_settings_open])
 
 
   // Changes a setting on screen only, as a panel does while its edge is being dragged.
@@ -359,8 +341,7 @@ export function App({ account }: { account?: SignedInAccount }) {
 
   async function change_setting<Key extends keyof Settings>(key: Key, value: Settings[Key]): Promise<void> {
     show_setting(key, value)
-    if (key === 'theme') theme.apply(value as Theme)
-    await window.x_settings.set_setting(key, value)
+    await save_setting(key, value)
   }
 
   // Ids of tasks deleted since are dropped whenever the list is saved again.
@@ -400,7 +381,7 @@ export function App({ account }: { account?: SignedInAccount }) {
     if (!typed.title) return
 
     const tag_ids = with_typed_tag_ids(tag_ids_for_new_task(selected_view, tags, tag_groups), typed.tag_ids, tags, tag_groups)
-    const added_task = await window.x_tasks.add_task(typed.title, null, tag_ids, my_day_for_new_task(selected_view, today))
+    const added_task = await calls().add_task(typed.title, null, tag_ids, my_day_for_new_task(selected_view, today))
     set_tasks((current_tasks) => [...current_tasks, added_task])
     set_multibar_text('')
     if (typed.start_at || typed.due_at || typed.recurrence) {
@@ -415,14 +396,14 @@ export function App({ account }: { account?: SignedInAccount }) {
 
   // A subtask shows wherever its parent does, so it starts with the parent's tags only when the settings say so.
   async function add_subtask(parent: Task, title: string): Promise<void> {
-    const added_task = await window.x_tasks.add_task(title, parent.id, settings?.subtasks_inherit_tags ? parent.tag_ids : [], null)
+    const added_task = await calls().add_task(title, parent.id, settings?.subtasks_inherit_tags ? parent.tag_ids : [], null)
     set_tasks((current_tasks) => [...current_tasks, added_task])
   }
 
   // A task given a date that has already come goes into My Day, and one moved past today leaves it, as the settings choose.
   function set_task_schedule(task: Task, schedule: TaskSchedule): void {
     set_tasks((current_tasks) => current_tasks.map((each) => (each.id === task.id ? { ...each, ...schedule } : each)))
-    void window.x_tasks.set_task_schedule(task.id, schedule)
+    void calls().set_task_schedule(task.id, schedule)
     if (!settings) return
 
     const scheduled_task = { ...task, ...schedule }
@@ -477,7 +458,7 @@ export function App({ account }: { account?: SignedInAccount }) {
   function save_task_done(task: Task, is_done: boolean, done_at: string | null, log_change: CompletionLogChange): void {
     set_tasks((current_tasks) => current_tasks.map((each) => (each.id === task.id ? { ...each, is_done, done_at } : each)))
     set_completions((current_completions) => completions_after(current_completions, task.id, done_at, log_change))
-    void window.x_tasks.set_task_done(task.id, is_done, done_at, log_change)
+    void calls().set_task_done(task.id, is_done, done_at, log_change)
   }
 
   // Each open subtask is completed as if ticked by hand, so a recurring one moves to its next date instead.
@@ -504,7 +485,7 @@ export function App({ account }: { account?: SignedInAccount }) {
     const starting_id = `starting-${task.id}`
     set_time_entries([...kept, { id: starting_id, task_id: task.id, started_at, ended_at: null }])
     // The saved entry takes the place of the one shown, keeping an end given while it was being saved.
-    void window.x_tasks.start_timer(task.id, started_at).then((entry) =>
+    void calls().start_timer(task.id, started_at).then((entry) =>
       set_time_entries((current_entries) => current_entries.map((each) => (each.id === starting_id ? { ...entry, ended_at: each.ended_at } : each)))
     )
   }
@@ -512,29 +493,29 @@ export function App({ account }: { account?: SignedInAccount }) {
   function stop_task_timer(task: Pick<Task, 'id'>): void {
     const ended_at = new Date().toISOString()
     set_time_entries((current_entries) => stopped_entries(current_entries, ended_at, task.id))
-    void window.x_tasks.stop_timer(ended_at, task.id)
+    void calls().stop_timer(ended_at, task.id)
   }
 
   function set_task_reminders(task: Task, reminders: string[]): void {
     const sorted = [...new Set(reminders)].sort()
     set_tasks((current_tasks) => current_tasks.map((each) => (each.id === task.id ? { ...each, reminders: sorted } : each)))
-    void window.x_tasks.set_task_reminders(task.id, sorted)
+    void calls().set_task_reminders(task.id, sorted)
   }
 
   function set_task_estimate(task: Task, estimate_minutes: number | null): void {
     set_tasks((current_tasks) => current_tasks.map((each) => (each.id === task.id ? { ...each, estimate_minutes } : each)))
-    void window.x_tasks.set_task_estimate(task.id, estimate_minutes)
+    void calls().set_task_estimate(task.id, estimate_minutes)
   }
 
   // Takes the time away off each running timer, which then runs on from the moment of coming back or stops when its owner left; an entry started while away goes.
   async function discard_time_away(span: AwaySpan, keeps_timing: boolean): Promise<void> {
     set_away(null)
     for (const entry of running_timers) {
-      if (span.from <= Date.parse(entry.started_at)) await window.x_tasks.remove_time_entry(entry.id)
-      else await window.x_tasks.stop_timer(new Date(span.from).toISOString(), entry.task_id)
-      if (keeps_timing) await window.x_tasks.start_timer(entry.task_id, new Date(span.to).toISOString())
+      if (span.from <= Date.parse(entry.started_at)) await calls().remove_time_entry(entry.id)
+      else await calls().stop_timer(new Date(span.from).toISOString(), entry.task_id)
+      if (keeps_timing) await calls().start_timer(entry.task_id, new Date(span.to).toISOString())
     }
-    set_time_entries(await window.x_tasks.list_time_entries())
+    set_time_entries(await calls().list_time_entries())
   }
 
   // A toast, and a system notification too while the window is out of sight, where the host has them.
@@ -554,21 +535,21 @@ export function App({ account }: { account?: SignedInAccount }) {
   // A round of work times the task until its countdown ends; a browser asks to show notifications while the click still counts as the user's.
   async function start_pomodoro(task: Task): Promise<void> {
     if ('Notification' in window && Notification.permission === 'default') void Notification.requestPermission()
-    set_pomodoro(await window.x_tasks.start_pomodoro(task.id, new Date().toISOString()))
-    set_time_entries(await window.x_tasks.list_time_entries())
+    set_pomodoro(await calls().start_pomodoro(task.id, new Date().toISOString()))
+    set_time_entries(await calls().list_time_entries())
   }
 
   async function next_pomodoro_round(): Promise<void> {
-    set_pomodoro(await window.x_tasks.next_pomodoro_round(new Date().toISOString()))
-    set_time_entries(await window.x_tasks.list_time_entries())
+    set_pomodoro(await calls().next_pomodoro_round(new Date().toISOString()))
+    set_time_entries(await calls().list_time_entries())
   }
 
   // The end of a round stops its timer and starts the break; the end of a break waits for the next round to be started.
   async function tick_pomodoro(): Promise<void> {
-    const ended = await window.x_tasks.tick_pomodoro(new Date().toISOString())
+    const ended = await calls().tick_pomodoro(new Date().toISOString())
     if (ended.length === 0) return
-    set_pomodoro(await window.x_tasks.get_pomodoro())
-    set_time_entries(await window.x_tasks.list_time_entries())
+    set_pomodoro(await calls().get_pomodoro())
+    set_time_entries(await calls().list_time_entries())
     const last = ended[ended.length - 1]!
     if (!settings) return
     const { title, message } = pomodoro_ended_message(last, settings)
@@ -576,13 +557,13 @@ export function App({ account }: { account?: SignedInAccount }) {
   }
 
   async function skip_pomodoro_break(): Promise<void> {
-    set_pomodoro(await window.x_tasks.skip_pomodoro_break())
+    set_pomodoro(await calls().skip_pomodoro_break())
   }
 
   // Leaves any timer running, so the work goes on being timed without rounds.
   function stop_pomodoro(): void {
     set_pomodoro(null)
-    void window.x_tasks.stop_pomodoro()
+    void calls().stop_pomodoro()
   }
 
   // Completing the task in focus ends its Pomodoro and leaves focus mode; ticking a subtask there only ticks it.
@@ -597,17 +578,17 @@ export function App({ account }: { account?: SignedInAccount }) {
   function stop_every_timer(): void {
     const ended_at = new Date().toISOString()
     set_time_entries((current_entries) => stopped_entries(current_entries, ended_at, null))
-    void window.x_tasks.stop_timer(ended_at, null)
+    void calls().stop_timer(ended_at, null)
   }
 
   function remove_time_entry(entry: TimeEntry): void {
     set_time_entries((current_entries) => current_entries.filter((each) => each.id !== entry.id))
-    void window.x_tasks.remove_time_entry(entry.id)
+    void calls().remove_time_entry(entry.id)
   }
 
   function set_task_my_day(task: Task, my_day_on: string | null): void {
     set_tasks((current_tasks) => current_tasks.map((each) => (each.id === task.id ? { ...each, my_day_on } : each)))
-    void window.x_tasks.set_task_my_day(task.id, my_day_on)
+    void calls().set_task_my_day(task.id, my_day_on)
   }
 
   // Takes every task out of My Day, including ones left from earlier days.
@@ -617,12 +598,12 @@ export function App({ account }: { account?: SignedInAccount }) {
 
   function rename_task(task: Task, title: string): void {
     set_tasks((current_tasks) => current_tasks.map((each) => (each.id === task.id ? { ...each, title } : each)))
-    void window.x_tasks.set_task_title(task.id, title)
+    void calls().set_task_title(task.id, title)
   }
 
   function set_task_notes(task: Task, notes: string): void {
     set_tasks((current_tasks) => current_tasks.map((each) => (each.id === task.id ? { ...each, notes } : each)))
-    void window.x_tasks.set_task_notes(task.id, notes)
+    void calls().set_task_notes(task.id, notes)
   }
 
   function remove_task(task: Task): void {
@@ -642,11 +623,11 @@ export function App({ account }: { account?: SignedInAccount }) {
         duration_in_milliseconds: UNDO_DELAY_MS,
         commit: () => {
           if (pending_removal.current === removal) pending_removal.current = null
-          for (const task_id of root_ids) void window.x_tasks.remove_task(task_id)
+          for (const task_id of root_ids) void calls().remove_task(task_id)
         },
         undo: () => {
           if (pending_removal.current === removal) pending_removal.current = null
-          void window.x_tasks.list_tasks().then((loaded_tasks) => set_tasks(without_pending(loaded_tasks)))
+          void calls().list_tasks().then((loaded_tasks) => set_tasks(without_pending(loaded_tasks)))
         }
       })
     }
@@ -658,7 +639,7 @@ export function App({ account }: { account?: SignedInAccount }) {
 
   // A restored version can bring back tasks and change others it links to, so the whole list loads again.
   function reload_tasks(): void {
-    void window.x_tasks.list_tasks().then((loaded_tasks) => set_tasks(without_pending(loaded_tasks)))
+    void calls().list_tasks().then((loaded_tasks) => set_tasks(without_pending(loaded_tasks)))
   }
 
   function finish_removal(): void {
@@ -701,7 +682,7 @@ export function App({ account }: { account?: SignedInAccount }) {
       }).sort(by_position)
     )
     set_dragged_task(null)
-    for (const [task_id, move] of move_by_id) void window.x_tasks.move_task(task_id, move.parent_id, move.position)
+    for (const [task_id, move] of move_by_id) void calls().move_task(task_id, move.parent_id, move.position)
   }
 
   // A task dropped on a sidebar tag gets it, and so does every task dragged along with it.
@@ -720,7 +701,7 @@ export function App({ account }: { account?: SignedInAccount }) {
         each.id === task.id ? { ...each, tag_ids: [...each.tag_ids.filter((tag_id) => !replaced_ids.has(tag_id)), tag.id] } : each
       )
     )
-    void window.x_tasks.tag_task(task.id, tag.id)
+    void calls().tag_task(task.id, tag.id)
   }
 
   function untag_task(task: Task, tag: Tag): void {
@@ -729,7 +710,7 @@ export function App({ account }: { account?: SignedInAccount }) {
         each.id === task.id ? { ...each, tag_ids: each.tag_ids.filter((tag_id) => tag_id !== tag.id) } : each
       )
     )
-    void window.x_tasks.untag_task(task.id, tag.id)
+    void calls().untag_task(task.id, tag.id)
   }
 
   // The details' Parent field: a task goes in as its new parent's last subtask, or to the top level just after its old top-level task.
@@ -740,7 +721,7 @@ export function App({ account }: { account?: SignedInAccount }) {
     const top_task = task_and_ancestors(task, tasks).at(-1)!
     const move = parent ? move_for_drop(task, parent, 'inside', tasks) : move_for_drop(task, top_task, 'after', tasks)
     set_tasks((current_tasks) => current_tasks.map((each) => (each.id === task.id ? { ...each, ...move } : each)).sort(by_position))
-    void window.x_tasks.move_task(task.id, move.parent_id, move.position)
+    void calls().move_task(task.id, move.parent_id, move.position)
   }
 
   // Two tasks share one link, kept by the task the relationship's name reads from; a task never waits on itself through others.
@@ -755,7 +736,7 @@ export function App({ account }: { account?: SignedInAccount }) {
         return { ...each, links: each.id === from.id ? [...links, { other_id: to.id, relationship_id }] : links }
       })
     )
-    void window.x_tasks.link_tasks(from.id, to.id, relationship_id)
+    void calls().link_tasks(from.id, to.id, relationship_id)
   }
 
   function unlink_tasks(task: Task, other: Task): void {
@@ -766,13 +747,13 @@ export function App({ account }: { account?: SignedInAccount }) {
           : each
       )
     )
-    void window.x_tasks.unlink_tasks(task.id, other.id)
+    void calls().unlink_tasks(task.id, other.id)
   }
 
   // A relationship taken out of Settings takes its links with it.
   function change_relationships(relationships: TaskRelationship[]): void {
     const kept_ids = new Set(relationships.map((relationship) => relationship.id))
-    for (const task of tasks) for (const link of task.links) if (!kept_ids.has(link.relationship_id)) void window.x_tasks.unlink_tasks(task.id, link.other_id)
+    for (const task of tasks) for (const link of task.links) if (!kept_ids.has(link.relationship_id)) void calls().unlink_tasks(task.id, link.other_id)
     set_tasks((current_tasks) => current_tasks.map((each) => ({ ...each, links: each.links.filter((link) => kept_ids.has(link.relationship_id)) })))
     void change_setting('task_relationships', relationships)
   }
@@ -782,7 +763,7 @@ export function App({ account }: { account?: SignedInAccount }) {
   // ==========================================================================
 
   async function add_tag_group(name: string, is_rule: boolean): Promise<void> {
-    const added_group = await window.x_tasks.add_tag_group(name, is_rule)
+    const added_group = await calls().add_tag_group(name, is_rule)
     set_tag_groups((current_groups) => [...current_groups, added_group])
   }
 
@@ -803,7 +784,7 @@ export function App({ account }: { account?: SignedInAccount }) {
         )
       )
     }
-    void window.x_tasks.update_tag_group(group.id, name, is_rule, is_single_choice)
+    void calls().update_tag_group(group.id, name, is_rule, is_single_choice)
   }
 
   function remove_tag_group(group: TagGroup): void {
@@ -813,18 +794,18 @@ export function App({ account }: { account?: SignedInAccount }) {
 
     forget_tags(new Set(tags.filter((tag) => tag.group_id === group.id).map((tag) => tag.id)))
     set_tag_groups((current_groups) => current_groups.filter((each) => each.id !== group.id))
-    void window.x_tasks.remove_tag_group(group.id)
+    void calls().remove_tag_group(group.id)
   }
 
   function move_tag_group(group: TagGroup, position: number): void {
     set_tag_groups((current_groups) => current_groups.map((each) => (each.id === group.id ? { ...each, position } : each)).sort(by_position))
-    void window.x_tasks.move_tag_group(group.id, position)
+    void calls().move_tag_group(group.id, position)
   }
 
   async function add_tag(
     name: string, group_id: string, parent_id: string | null, rule: TagRule | null = null, color: string | null = null, icon: string | null = null, shows_on_rows = true
   ): Promise<void> {
-    const added_tag = await window.x_tasks.add_tag(name, group_id, parent_id, rule, color, icon, shows_on_rows)
+    const added_tag = await calls().add_tag(name, group_id, parent_id, rule, color, icon, shows_on_rows)
     set_tags((current_tags) => [...current_tags, added_tag])
     select_view({ kind: 'tag', tag_ids: [added_tag.id] })
   }
@@ -841,7 +822,7 @@ export function App({ account }: { account?: SignedInAccount }) {
         current_tasks.map((task) => (task.tag_ids.includes(tag_id) ? { ...task, tag_ids: task.tag_ids.filter((id) => id !== tag_id) } : task))
       )
     }
-    void window.x_tasks.update_tag(tag_id, name, rule, color, icon, shows_on_rows)
+    void calls().update_tag(tag_id, name, rule, color, icon, shows_on_rows)
   }
 
   function remove_tag(tag: Tag): void {
@@ -850,7 +831,7 @@ export function App({ account }: { account?: SignedInAccount }) {
     if (!is_confirmed) return
 
     forget_tags(subtree_ids(tag.id, tags))
-    void window.x_tasks.remove_tag(tag.id)
+    void calls().remove_tag(tag.id)
   }
 
   // Drops deleted tags from the screen; the database has already let go of them through its cascades.
@@ -865,7 +846,7 @@ export function App({ account }: { account?: SignedInAccount }) {
 
   function move_tag(tag: Tag, move: TreeMove): void {
     set_tags((current_tags) => current_tags.map((each) => (each.id === tag.id ? { ...each, ...move } : each)).sort(by_position))
-    void window.x_tasks.move_tag(tag.id, move.parent_id, move.position)
+    void calls().move_tag(tag.id, move.parent_id, move.position)
   }
 
   // ==========================================================================
@@ -898,8 +879,8 @@ export function App({ account }: { account?: SignedInAccount }) {
     if (multibar_submits) submit_multibar.current()
   }, [multibar_submits])
 
-  // Nothing is drawn until the settings arrive, so the launch view never flashes past.
-  if (!settings) return null
+  // Nothing is drawn until the settings arrive, so the launch view never flashes past; Settings shows meanwhile.
+  if (!settings) return { around: (view) => (is_settings_open ? view : null) }
 
   const is_reports = selected_view.kind === 'reports'
   const is_history = selected_view.kind === 'history'
@@ -947,10 +928,10 @@ export function App({ account }: { account?: SignedInAccount }) {
     const add_checklist_task_after = async (task: Task, is_top: boolean): Promise<Task> => {
       const parent = tasks.find((each) => each.id === task.parent_id)
       const tag_ids = parent ? (settings.subtasks_inherit_tags ? parent.tag_ids : []) : tag_ids_for_new_task(selected_view, tags, tag_groups)
-      const added_task = await window.x_tasks.add_task('', task.parent_id, tag_ids, is_top && !found_tasks ? my_day_for_new_task(selected_view, today) : null)
+      const added_task = await calls().add_task('', task.parent_id, tag_ids, is_top && !found_tasks ? my_day_for_new_task(selected_view, today) : null)
       const move = move_for_drop(added_task, task, 'after', [...tasks_ref.current, added_task])
       set_tasks((current_tasks) => [...current_tasks, { ...added_task, ...move }].sort(by_position))
-      void window.x_tasks.move_task(added_task.id, move.parent_id, move.position)
+      void calls().move_task(added_task.id, move.parent_id, move.position)
       keep_in_results(added_task.id)
       return { ...added_task, ...move }
     }
@@ -958,7 +939,7 @@ export function App({ account }: { account?: SignedInAccount }) {
     const move_checklist_task = (task: Task, target: Task, placement: DropPlacement): void => {
       const move = move_for_drop(task, target, placement, tasks)
       set_tasks((current_tasks) => current_tasks.map((each) => (each.id === task.id ? { ...each, ...move } : each)).sort(by_position))
-      void window.x_tasks.move_task(task.id, move.parent_id, move.position)
+      void calls().move_task(task.id, move.parent_id, move.position)
       keep_in_results(task.id)
     }
 
@@ -983,10 +964,12 @@ export function App({ account }: { account?: SignedInAccount }) {
       if (!current_task) return
       if (current_task.title !== '') return remove_task(current_task)
       set_tasks((current_tasks) => current_tasks.filter((each) => each.id !== task.id))
-      void window.x_tasks.remove_task(task.id)
+      void calls().remove_task(task.id)
     }
 
-    return (
+    return {
+      bare: true,
+      around: () => (
       <ChecklistPage
         text={multibar_text}
         on_text={(text) => {
@@ -1025,7 +1008,8 @@ export function App({ account }: { account?: SignedInAccount }) {
         on_move={drop_checklist_task}
         on_remove={remove_checklist_task}
       />
-    )
+      )
+    }
   }
   const spent_seconds_of = (task: Task): number => total_seconds(task_entries(time_entries, task.id), parse_local(now))
   // Estimated time left on the open tasks shown, and in My Day the time spent today on any task.
@@ -1316,11 +1300,6 @@ export function App({ account }: { account?: SignedInAccount }) {
   const has_expanded_parent = parent_ids.some((id) => !settings.collapsed_task_ids.includes(id))
   const has_collapsed_parent = parent_ids.some((id) => settings.collapsed_task_ids.includes(id))
 
-  function open_settings(): void {
-    set_is_settings_open(true)
-    set_is_sidebar_open(false)
-  }
-
   const multibar = (
     <form
       className="multibar"
@@ -1366,17 +1345,10 @@ export function App({ account }: { account?: SignedInAccount }) {
     />
   )
 
-  const task_pane = is_settings_open ? (
-    <SettingsPage
-      settings={settings}
-      tags={tags}
-      tag_groups={tag_groups}
-      tasks={tasks}
-      on_change={change_setting}
-      on_change_relationships={change_relationships}
-      on_add_tag_group={add_tag_group}
-    />
-  ) : is_history ? (
+  // The settings X-Tasks adds to the base app's Settings reach the tasks and tags through this.
+  tasks_state.current = { settings, tags, tag_groups, tasks, change_setting, change_relationships, add_tag_group }
+
+  const task_pane = is_history ? (
     <HistoryPage tasks={tasks} on_open_history={(task_id, version_id) => set_history_open({ task_id, version_id })} />
   ) : is_worklog ? (
     <WorklogPage
@@ -1385,7 +1357,7 @@ export function App({ account }: { account?: SignedInAccount }) {
       today={today}
       now={parse_local(now)}
       tag_names_of={(task) => tags.filter((tag) => !tag.rule && chain_tag_ids_of(task, tasks).has(tag.id)).map((tag) => tag_path(tag, tags))}
-      can_save_files={window.x_settings.host !== 'android'}
+      can_save_files={page().host !== 'android'}
       on_select_task={(task) => set_selected_task_id(task.id)}
     />
   ) : is_reports ? (
@@ -1570,16 +1542,9 @@ export function App({ account }: { account?: SignedInAccount }) {
     </>
   )
 
-  return (
-    <Shell
-      brand="X-Tasks"
-      brand_icon={app_icon}
-      brand_href="?"
-      user={account?.name}
-      user_href="#/account"
-      on_logout={account?.sign_out}
-      theme={theme}
-      tools={
+  const is_tasks_page = !is_settings_open
+  return {
+    tools: (
         <div className="main_tools">
           {multibar}
           {pomodoro && focus_task_id !== pomodoro.task_id && (
@@ -1596,23 +1561,20 @@ export function App({ account }: { account?: SignedInAccount }) {
             />
           ))}
         </div>
-      }
-      sidebar={sidebar}
-      sidebar_foot={<SidebarFoot on_open_settings={open_settings} />}
-      settings={{ href: '?settings', active: is_settings_open, on_open: open_settings }}
-      sidebar_width={{
-        default_width: DEFAULT_SETTINGS.sidebar_width,
-        min: SIDEBAR_WIDTH_RANGE.min,
-        max: SIDEBAR_WIDTH_RANGE.max,
-        width: settings.sidebar_width,
-        on_change: (width, done) => (done ? void change_setting('sidebar_width', width) : show_setting('sidebar_width', width))
-      }}
-      menu_open={is_sidebar_open}
-      on_menu_open_change={set_is_sidebar_open}
-      main_class="task_main"
-      labels={SHELL_LABELS}
-      // Given open or closed, so the task view keeps its place and its state as a task opens and closes.
-      side_pane={{
+    ),
+    sidebar,
+    main_class: 'task_main',
+    // The sidebar's width, dragged on this device and kept in its own setting.
+    sidebar_width: {
+      default_width: DEFAULT_SETTINGS.sidebar_width,
+      min: SIDEBAR_WIDTH_RANGE.min,
+      max: SIDEBAR_WIDTH_RANGE.max,
+      width: settings.sidebar_width,
+      on_change: (width, done) => (done ? void change_setting('sidebar_width', width) : show_setting('sidebar_width', width))
+    },
+    contained: true,
+    // Given open or closed, so the task view keeps its place and its state as a task opens and closes.
+    side_pane: {
         title: 'Task details',
         open: selected_task !== null,
         on_open_change: (open) => {
@@ -1664,12 +1626,11 @@ export function App({ account }: { account?: SignedInAccount }) {
             on_close={() => set_selected_task_id(null)}
           />
         )
-      }}
-      contained
-      view_key={is_settings_open ? 'settings' : view_key(selected_view)}
-    >
+    },
+    around: (view) => (
+      <>
       <SyntaxPreview problems={[...(typed_task?.problems ?? []), ...(search?.problems.map((problem) => `Search: ${problem}`) ?? [])]} />
-      <div className={cx('task_pane', is_wide && !is_settings_open && `is_wide is_${layout}`)}>{task_pane}</div>
+      {is_tasks_page ? <div className={cx('task_pane', is_wide && `is_wide is_${layout}`)}>{task_pane}</div> : view}
 
       {rescheduling_tasks.length > 0 && (
         <ReschedulePopup
@@ -1752,8 +1713,6 @@ export function App({ account }: { account?: SignedInAccount }) {
         />
       )}
 
-      {window.x_settings.certificates && <SyncCertificatePrompt device={window.x_settings} certificates={window.x_settings.certificates} />}
-
       {is_picking && (
         <SelectionBar count={picked_tasks.length} total={shown_rows.length} on_clear={() => set_picked_task_ids([])} on_select_all={() => set_picked_task_ids(shown_rows.map((task) => task.id))}>
           {picked_tasks.some((task) => !task.is_done) && <button onClick={complete_picked}>Mark done</button>}
@@ -1766,8 +1725,9 @@ export function App({ account }: { account?: SignedInAccount }) {
           </button>
         </SelectionBar>
       )}
-    </Shell>
-  )
+      </>
+    )
+  }
 }
 
 // ============================================================================

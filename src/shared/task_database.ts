@@ -1,19 +1,20 @@
-import { DEFAULT_SETTINGS, saved_date_range, saved_task_duration, type Settings } from './settings'
-import { in_transaction, type SqlDatabase } from '@x-tech-laboratories/x-libs/sql'
-import { as_code_block } from '@x-tech-laboratories/x-libs/web/markdown_text'
-import { EMPTY_RULE, type Completion, type CompletionLogChange, type Tag, type TagGroup, type TagRule, type Task, type TaskLink, type TaskSchedule } from './tasks'
-import type { TimeEntry } from './time_tracking'
-import { advance_pomodoro, pomodoro_in_phase, type PomodoroState } from './pomodoro'
-import type { TaskVersion } from './versions'
-import { task_sync } from './task_sync'
-import { drop_version_triggers, install_version_triggers, read_recent_versions, read_task_versions, prune_task_versions, record_task_versions, restore_version } from './task_versions'
+import { read_setting, read_stored_settings, write_setting } from '@x-tech-laboratories/x-app/settings'
+import { in_transaction, type SqlDatabase } from '@x-tech-laboratories/x-app/sql'
+
+import { settings_from, type Settings } from './settings.ts'
+import { as_code_block } from '@x-tech-laboratories/x-app/web/markdown_text'
+import { EMPTY_RULE, type Completion, type CompletionLogChange, type Tag, type TagGroup, type TagRule, type Task, type TaskLink, type TaskSchedule } from './tasks.ts'
+import type { TimeEntry } from './time_tracking.ts'
+import { advance_pomodoro, pomodoro_in_phase, type PomodoroState } from './pomodoro.ts'
+import type { TaskVersion } from './versions.ts'
+import { read_recent_versions, read_task_versions, record_task_versions, restore_version } from './task_versions.ts'
 
 // ============================================================================
 // Schema
 // ============================================================================
 
 // Each entry upgrades the schema by one version, as SQL or as code; append new ones, never edit old ones.
-const SCHEMA_MIGRATIONS: (string | ((database: SqlDatabase) => void))[] = [
+export const task_migrations: (string | ((database: SqlDatabase) => void))[] = [
   `CREATE TABLE IF NOT EXISTS tasks (
      id TEXT PRIMARY KEY,
      title TEXT NOT NULL,
@@ -35,7 +36,8 @@ const SCHEMA_MIGRATIONS: (string | ((database: SqlDatabase) => void))[] = [
    UPDATE task_lists
      SET position = (SELECT COUNT(*) FROM task_lists AS earlier WHERE earlier.created_at < task_lists.created_at)`,
   `ALTER TABLE tasks ADD COLUMN notes TEXT NOT NULL DEFAULT ''`,
-  `CREATE TABLE settings (
+  // The base app's settings feature makes the same table first on a new database, so this step keeps one already there.
+  `CREATE TABLE IF NOT EXISTS settings (
      key TEXT PRIMARY KEY,
      value TEXT NOT NULL
    )`,
@@ -226,11 +228,31 @@ const SCHEMA_MIGRATIONS: (string | ((database: SqlDatabase) => void))[] = [
    CREATE INDEX time_entries_by_task ON time_entries (task_id)`,
   `ALTER TABLE tasks ADD COLUMN estimate_minutes INTEGER`,
   // Reminders at times of the task's own, a JSON list of local times.
-  `ALTER TABLE tasks ADD COLUMN reminders TEXT NOT NULL DEFAULT '[]'`
+  `ALTER TABLE tasks ADD COLUMN reminders TEXT NOT NULL DEFAULT '[]'`,
+  // The base app keeps this device's backup schedule in one setting of its own.
+  move_backup_schedule,
+  // The base app's history keeps every version while history_days is 0, as pruning turned off did.
+  move_history_pruning
 ]
 
-// The schema version that starts syncing history; the versions kept before it are sent to the server as new.
-const HISTORY_SYNC_VERSION = 28
+function move_backup_schedule(database: SqlDatabase): void {
+  const automatic = read_setting(database, 'auto_backup')
+  const to_keep = read_setting(database, 'auto_backups_to_keep')
+  if ((automatic === undefined && to_keep === undefined) || read_setting(database, 'backup_schedule') !== undefined) return
+  write_setting(database, 'backup_schedule', { automatic: automatic !== false, to_keep: typeof to_keep === 'number' ? to_keep : 14 })
+}
+
+// The prune_history row stays, so a device still on an older version keeps pruning as it was set.
+function move_history_pruning(database: SqlDatabase): void {
+  if (read_setting(database, 'prune_history') === true) {
+    if (read_setting(database, 'history_days') === undefined) write_setting(database, 'history_days', 365)
+  } else if (read_setting(database, 'history_days') !== undefined) {
+    write_setting(database, 'history_days', 0)
+  }
+}
+
+// The schema version that starts syncing history; the versions kept before it are sent to the other devices as new.
+export const history_sync_version = 28
 
 export function wrap_notes_in_code_blocks(database: SqlDatabase): void {
   const notes = database.prepare("SELECT id, notes FROM tasks WHERE notes <> ''").all() as { id: string; notes: string }[]
@@ -238,60 +260,13 @@ export function wrap_notes_in_code_blocks(database: SqlDatabase): void {
   for (const task of notes) update.run(as_code_block(task.notes), task.id)
 }
 
-// A reverted upgrade once took version 4 and added task_lists.parent_id; take it out and redo version 4.
-function undo_reverted_list_tree(database: SqlDatabase): void {
-  const columns = database.prepare('PRAGMA table_info(task_lists)').all() as { name: string }[]
-  if (!columns.some((column) => column.name === 'parent_id')) return
-
-  in_transaction(database, () => {
-    database.exec('DROP INDEX IF EXISTS task_lists_by_parent')
-    database.exec('ALTER TABLE task_lists DROP COLUMN parent_id')
-    database.exec('PRAGMA user_version = 3')
-  })
-}
-
-// Whether the file was saved by an older build, so opening it will change its schema; a new file has nothing to lose.
-export function is_upgrade_pending(database: SqlDatabase): boolean {
-  const { user_version } = database.prepare('PRAGMA user_version').get() as { user_version: number }
-  return user_version > 0 && user_version < SCHEMA_MIGRATIONS.length
-}
-
-// Sync's and history's triggers name table columns, so they come off while migrations reshape tables and go back on after.
-function migrate_schema(database: SqlDatabase, back_up_before_upgrade?: (database: SqlDatabase) => void): void {
-  if (is_upgrade_pending(database)) back_up_before_upgrade?.(database)
-
-  task_sync.drop_triggers(database)
-  drop_version_triggers(database)
-  undo_reverted_list_tree(database)
-  const { user_version } = database.prepare('PRAGMA user_version').get() as { user_version: number }
-  const needs_history_sent = user_version > 0 && user_version < HISTORY_SYNC_VERSION
-
-  for (let version = user_version; version < SCHEMA_MIGRATIONS.length; version += 1) {
-    in_transaction(database, () => {
-      const migration = SCHEMA_MIGRATIONS[version]!
-      if (typeof migration === 'string') database.exec(migration)
-      else migration(database)
-      database.exec(`PRAGMA user_version = ${version + 1}`)
-    })
-  }
-  task_sync.install(database)
-  if (needs_history_sent) in_transaction(database, () => task_sync.stamp_existing_rows(database, 'task_versions'))
-  in_transaction(database, () => install_version_triggers(database))
-}
-
-// Runs a change as one transaction that also saves a new version of every task it touched.
-function write<Result>(work: (database: SqlDatabase) => Result): Result {
-  const database = open_database()
-  return in_transaction(database, () => {
-    const result = work(database)
-    record_task_versions(database)
-    prune_history_now_and_then(database)
-    return result
-  })
+// Runs a change as one transaction; the base app saves a version of every task it touched once it is done.
+function write<Result>(database: SqlDatabase, work: (database: SqlDatabase) => Result): Result {
+  return in_transaction(database, () => work(database))
 }
 
 // ============================================================================
-// Connection
+// Rows
 // ============================================================================
 
 interface TaskRow {
@@ -312,56 +287,9 @@ interface TaskRow {
   position: number
 }
 
-let database: SqlDatabase | undefined
-let database_path = ''
-
-export function task_database_path(): string {
-  return database_path
-}
-
-// Takes over a connection opened for this platform, and brings its schema up to date; the path is where it lives, for showing and backups.
-export function attach_task_database(connection: SqlDatabase, path: string, back_up_before_upgrade?: (database: SqlDatabase) => void): void {
-  database_path = path
-  database = connection
-  database.exec('PRAGMA foreign_keys = ON')
-  migrate_schema(connection, back_up_before_upgrade)
-  in_transaction(connection, () => prune_history(connection))
-  last_data_version = read_data_version(database)
-}
-
-export function close_task_database(): void {
-  database?.close()
-  database = undefined
-}
-
-// SQLite bumps data_version only when another connection commits, so the app's own writes never count as a change.
-let last_data_version = 0
-
-function read_data_version(database: SqlDatabase): number {
-  return (database.prepare('PRAGMA data_version').get() as { data_version: number }).data_version
-}
-
-export function has_changed_elsewhere(): boolean {
-  if (!database) return false
-  const data_version = read_data_version(database)
-  if (data_version === last_data_version) return false
-  last_data_version = data_version
-  return true
-}
-
-// Writes a complete, consistent copy of the open database to a new file.
-export function back_up_task_database(backup_path: string): void {
-  open_database().prepare('VACUUM INTO ?').run(backup_path)
-}
-
-export function open_database(): SqlDatabase {
-  if (!database) throw new Error('task database is not open')
-  return database
-}
-
 // New rows go after every existing one.
-function next_position(table: 'tasks' | 'tag_groups' | 'tags'): number {
-  const { last } = open_database().prepare(`SELECT MAX(position) AS last FROM ${table}`).get() as { last: number | null }
+function next_position(database: SqlDatabase, table: 'tasks' | 'tag_groups' | 'tags'): number {
+  const { last } = database.prepare(`SELECT MAX(position) AS last FROM ${table}`).get() as { last: number | null }
   return (last ?? 0) + 1
 }
 
@@ -391,8 +319,7 @@ function row_to_task(row: TaskRow, tag_ids: string[], links: TaskLink[]): Task {
 // Task queries
 // ============================================================================
 
-export function list_tasks(): Task[] {
-  const database = open_database()
+export function list_tasks(database: SqlDatabase): Task[] {
   const rows = database.prepare('SELECT * FROM tasks ORDER BY position').all() as unknown as TaskRow[]
   const links = database.prepare('SELECT task_id, tag_id FROM task_tags').all() as { task_id: string; tag_id: string }[]
 
@@ -412,7 +339,7 @@ export function list_tasks(): Task[] {
   return rows.map((row) => row_to_task(row, tag_ids_by_task.get(row.id) ?? [], links_by_task.get(row.id) ?? []))
 }
 
-export function add_task(title: string, parent_id: string | null, tag_ids: string[], my_day_on: string | null): Task {
+export function add_task(database: SqlDatabase, title: string, parent_id: string | null, tag_ids: string[], my_day_on: string | null): Task {
   const task: Task = {
     id: crypto.randomUUID(),
     title,
@@ -428,12 +355,12 @@ export function add_task(title: string, parent_id: string | null, tag_ids: strin
     reminders: [],
     created_at: new Date().toISOString(),
     parent_id,
-    position: next_position('tasks'),
+    position: next_position(database, 'tasks'),
     tag_ids,
     links: []
   }
 
-  write((database) => {
+  write(database, (database) => {
     database
       .prepare('INSERT INTO tasks (id, title, is_done, my_day_on, created_at, parent_id, position) VALUES (?, ?, 0, ?, ?, ?, ?)')
       .run(task.id, task.title, task.my_day_on, task.created_at, task.parent_id, task.position)
@@ -444,10 +371,10 @@ export function add_task(title: string, parent_id: string | null, tag_ids: strin
 }
 
 // A recurring task stays open when ticked, yet still records the time it was done.
-export function set_task_done(task_id: string, is_done: boolean, done_at: string | null, log_change: CompletionLogChange): void {
+export function set_task_done(database: SqlDatabase, task_id: string, is_done: boolean, done_at: string | null, log_change: CompletionLogChange): void {
   const latest_entry = 'SELECT MAX(id) FROM task_completions WHERE task_id = ?'
 
-  write((database) => {
+  write(database, (database) => {
     database.prepare('UPDATE tasks SET is_done = ?, done_at = ? WHERE id = ?').run(is_done ? 1 : 0, done_at, task_id)
     if (log_change.kind === 'add' && done_at !== null) {
       database
@@ -463,23 +390,23 @@ export function set_task_done(task_id: string, is_done: boolean, done_at: string
   })
 }
 
-export function list_completions(): Completion[] {
-  return open_database()
+export function list_completions(database: SqlDatabase): Completion[] {
+  return database
     .prepare('SELECT task_id, done_at, occurrence_on FROM task_completions ORDER BY id')
     .all() as unknown as Completion[]
 }
 
-export function set_task_title(task_id: string, title: string): void {
-  write((database) => database.prepare('UPDATE tasks SET title = ? WHERE id = ?').run(title, task_id))
+export function set_task_title(database: SqlDatabase, task_id: string, title: string): void {
+  write(database, (database) => database.prepare('UPDATE tasks SET title = ? WHERE id = ?').run(title, task_id))
 }
 
-export function set_task_notes(task_id: string, notes: string): void {
-  write((database) => database.prepare('UPDATE tasks SET notes = ? WHERE id = ?').run(notes, task_id))
+export function set_task_notes(database: SqlDatabase, task_id: string, notes: string): void {
+  write(database, (database) => database.prepare('UPDATE tasks SET notes = ? WHERE id = ?').run(notes, task_id))
 }
 
 // A schedule that carries reminders, as a repeat's next one does, moves them too.
-export function set_task_schedule(task_id: string, schedule: TaskSchedule): void {
-  write((database) =>
+export function set_task_schedule(database: SqlDatabase, task_id: string, schedule: TaskSchedule): void {
+  write(database, (database) =>
     database
       .prepare('UPDATE tasks SET start_at = ?, due_at = ?, recurrence = ?, are_dates_linked = COALESCE(?, are_dates_linked), reminders = COALESCE(?, reminders) WHERE id = ?')
       .run(
@@ -489,8 +416,8 @@ export function set_task_schedule(task_id: string, schedule: TaskSchedule): void
   )
 }
 
-export function set_task_reminders(task_id: string, reminders: string[]): void {
-  write((database) => database.prepare('UPDATE tasks SET reminders = ? WHERE id = ?').run(JSON.stringify(sorted_reminders(reminders)), task_id))
+export function set_task_reminders(database: SqlDatabase, task_id: string, reminders: string[]): void {
+  write(database, (database) => database.prepare('UPDATE tasks SET reminders = ? WHERE id = ?').run(JSON.stringify(sorted_reminders(reminders)), task_id))
 }
 
 // Earliest first, each once.
@@ -508,25 +435,25 @@ function parse_reminders(text: string | undefined): string[] {
   }
 }
 
-export function set_task_my_day(task_id: string, my_day_on: string | null): void {
-  write((database) => database.prepare('UPDATE tasks SET my_day_on = ? WHERE id = ?').run(my_day_on, task_id))
+export function set_task_my_day(database: SqlDatabase, task_id: string, my_day_on: string | null): void {
+  write(database, (database) => database.prepare('UPDATE tasks SET my_day_on = ? WHERE id = ?').run(my_day_on, task_id))
 }
 
-export function set_task_estimate(task_id: string, estimate_minutes: number | null): void {
-  write((database) => database.prepare('UPDATE tasks SET estimate_minutes = ? WHERE id = ?').run(estimate_minutes, task_id))
+export function set_task_estimate(database: SqlDatabase, task_id: string, estimate_minutes: number | null): void {
+  write(database, (database) => database.prepare('UPDATE tasks SET estimate_minutes = ? WHERE id = ?').run(estimate_minutes, task_id))
 }
 
-export function remove_task(task_id: string): void {
-  write((database) => database.prepare('DELETE FROM tasks WHERE id = ?').run(task_id))
+export function remove_task(database: SqlDatabase, task_id: string): void {
+  write(database, (database) => database.prepare('DELETE FROM tasks WHERE id = ?').run(task_id))
 }
 
-export function move_task(task_id: string, parent_id: string | null, position: number): void {
-  write((database) => database.prepare('UPDATE tasks SET parent_id = ?, position = ? WHERE id = ?').run(parent_id, position, task_id))
+export function move_task(database: SqlDatabase, task_id: string, parent_id: string | null, position: number): void {
+  write(database, (database) => database.prepare('UPDATE tasks SET parent_id = ?, position = ? WHERE id = ?').run(parent_id, position, task_id))
 }
 
 // In a one-tag-per-task group, the new tag replaces whichever tag of that group the task had.
-export function tag_task(task_id: string, tag_id: string): void {
-  write((database) => {
+export function tag_task(database: SqlDatabase, task_id: string, tag_id: string): void {
+  write(database, (database) => {
     database
       .prepare(
         `DELETE FROM task_tags WHERE task_id = ? AND tag_id IN (
@@ -541,13 +468,13 @@ export function tag_task(task_id: string, tag_id: string): void {
   })
 }
 
-export function untag_task(task_id: string, tag_id: string): void {
-  write((database) => database.prepare('DELETE FROM task_tags WHERE task_id = ? AND tag_id = ?').run(task_id, tag_id))
+export function untag_task(database: SqlDatabase, task_id: string, tag_id: string): void {
+  write(database, (database) => database.prepare('DELETE FROM task_tags WHERE task_id = ? AND tag_id = ?').run(task_id, tag_id))
 }
 
 // Two tasks share at most one link, so a link made the other way round goes first.
-export function link_tasks(task_id: string, other_id: string, relationship_id: string): void {
-  write((database) => {
+export function link_tasks(database: SqlDatabase, task_id: string, other_id: string, relationship_id: string): void {
+  write(database, (database) => {
     database.prepare('DELETE FROM task_dependencies WHERE task_id = ? AND depends_on_id = ?').run(other_id, task_id)
     database
       .prepare(
@@ -559,8 +486,8 @@ export function link_tasks(task_id: string, other_id: string, relationship_id: s
 }
 
 // Removes the two tasks' link whichever of them made it.
-export function unlink_tasks(task_id: string, other_id: string): void {
-  write((database) =>
+export function unlink_tasks(database: SqlDatabase, task_id: string, other_id: string): void {
+  write(database, (database) =>
     database
       .prepare('DELETE FROM task_dependencies WHERE (task_id = ? AND depends_on_id = ?) OR (task_id = ? AND depends_on_id = ?)')
       .run(task_id, other_id, other_id, task_id)
@@ -571,51 +498,33 @@ export function unlink_tasks(task_id: string, other_id: string): void {
 // Task history
 // ============================================================================
 
-export function list_task_versions(task_id: string): TaskVersion[] {
-  return read_task_versions(open_database(), task_id)
+export function list_task_versions(database: SqlDatabase, task_id: string): TaskVersion[] {
+  return read_task_versions(database, task_id)
 }
 
-export function list_recent_versions(limit: number): TaskVersion[] {
-  return read_recent_versions(open_database(), limit)
+export function list_recent_versions(database: SqlDatabase, limit: number): TaskVersion[] {
+  return read_recent_versions(database, limit)
 }
 
 // The restore is itself a change, so the history gains a new version rather than losing the ones after the restored one.
-export function restore_task_version(version_id: string): void {
-  const database = open_database()
+export function restore_task_version(database: SqlDatabase, version_id: string): void {
   in_transaction(database, () => {
     record_task_versions(database)
     restore_version(database, version_id)
   })
 }
 
-// History is pruned on opening, when its settings change, and at most hourly after writes, so a long-running app or server keeps up.
-const PRUNE_INTERVAL_MS = 60 * 60 * 1000
-let last_pruned_at = 0
-
-// When pruning is on, versions older than the kept number of days go.
-function prune_history(database: SqlDatabase): void {
-  last_pruned_at = Date.now()
-  const { prune_history: is_on, history_days } = get_settings()
-  if (!is_on) return
-  prune_task_versions(database, new Date(Date.now() - history_days * 24 * 60 * 60 * 1000).toISOString())
-}
-
-function prune_history_now_and_then(database: SqlDatabase): void {
-  if (Date.now() - last_pruned_at >= PRUNE_INTERVAL_MS) prune_history(database)
-}
-
 // ============================================================================
 // Time tracking
 // ============================================================================
 
-export function list_time_entries(): TimeEntry[] {
-  return open_database().prepare('SELECT id, task_id, started_at, ended_at FROM time_entries ORDER BY started_at').all() as unknown as TimeEntry[]
+export function list_time_entries(database: SqlDatabase): TimeEntry[] {
+  return database.prepare('SELECT id, task_id, started_at, ended_at FROM time_entries ORDER BY started_at').all() as unknown as TimeEntry[]
 }
 
-export function start_timer(task_id: string, started_at: string): TimeEntry {
-  const database = open_database()
+export function start_timer(database: SqlDatabase, task_id: string, started_at: string): TimeEntry {
   return in_transaction(database, () => {
-    if (!get_settings().allow_several_timers) stop_running_entries(database, started_at, task_id)
+    if (!task_settings(database).allow_several_timers) stop_running_entries(database, started_at, task_id)
     const running = database
       .prepare('SELECT id, task_id, started_at, ended_at FROM time_entries WHERE task_id = ? AND ended_at IS NULL ORDER BY started_at DESC')
       .get(task_id) as TimeEntry | undefined
@@ -627,14 +536,13 @@ export function start_timer(task_id: string, started_at: string): TimeEntry {
   })
 }
 
-export function stop_timer(ended_at: string, task_id: string | null): void {
-  const database = open_database()
+export function stop_timer(database: SqlDatabase, ended_at: string, task_id: string | null): void {
   if (task_id === null) stop_running_entries(database, ended_at, null)
   else database.prepare('UPDATE time_entries SET ended_at = MAX(started_at, ?) WHERE ended_at IS NULL AND task_id = ?').run(ended_at, task_id)
 }
 
-export function remove_time_entry(entry_id: string): void {
-  open_database().prepare('DELETE FROM time_entries WHERE id = ?').run(entry_id)
+export function remove_time_entry(database: SqlDatabase, entry_id: string): void {
+  database.prepare('DELETE FROM time_entries WHERE id = ?').run(entry_id)
 }
 
 // Ends every running entry but those of the task kept running; an end before an entry's start, as another device's clock can give, ends it where it began.
@@ -646,48 +554,48 @@ function stop_running_entries(database: SqlDatabase, ended_at: string, kept_task
 // Pomodoro queries
 // ============================================================================
 
-export function get_pomodoro(): PomodoroState | null {
-  return get_settings().pomodoro
+export function get_pomodoro(database: SqlDatabase): PomodoroState | null {
+  return task_settings(database).pomodoro
 }
 
 // A first round of work on the task, timing it from the start.
-export function start_pomodoro(task_id: string, started_at: string): PomodoroState {
-  const state = pomodoro_in_phase({ task_id, phase: 'work', round: 1 }, new Date(started_at), get_settings())
-  set_setting('pomodoro', state)
-  start_timer(task_id, started_at)
+export function start_pomodoro(database: SqlDatabase, task_id: string, started_at: string): PomodoroState {
+  const state = pomodoro_in_phase({ task_id, phase: 'work', round: 1 }, new Date(started_at), task_settings(database))
+  save_setting(database, 'pomodoro', state)
+  start_timer(database, task_id, started_at)
   return state
 }
 
 // The next round of work, after a break or skipping what is left of one.
-export function next_pomodoro_round(started_at: string): PomodoroState | null {
-  const current = get_pomodoro()
+export function next_pomodoro_round(database: SqlDatabase, started_at: string): PomodoroState | null {
+  const current = get_pomodoro(database)
   if (!current) return null
-  const state = pomodoro_in_phase({ task_id: current.task_id, phase: 'work', round: current.phase === 'work' ? current.round : current.round + 1 }, new Date(started_at), get_settings())
-  set_setting('pomodoro', state)
-  start_timer(state.task_id, started_at)
+  const state = pomodoro_in_phase({ task_id: current.task_id, phase: 'work', round: current.phase === 'work' ? current.round : current.round + 1 }, new Date(started_at), task_settings(database))
+  save_setting(database, 'pomodoro', state)
+  start_timer(database, state.task_id, started_at)
   return state
 }
 
-export function skip_pomodoro_break(): PomodoroState | null {
-  const current = get_pomodoro()
+export function skip_pomodoro_break(database: SqlDatabase): PomodoroState | null {
+  const current = get_pomodoro(database)
   if (!current || current.phase === 'work') return current
   const state: PomodoroState = { ...current, phase: 'ready', phase_ends_at: null }
-  set_setting('pomodoro', state)
+  save_setting(database, 'pomodoro', state)
   return state
 }
 
-export function stop_pomodoro(): void {
-  set_setting('pomodoro', null)
+export function stop_pomodoro(database: SqlDatabase): void {
+  save_setting(database, 'pomodoro', null)
 }
 
 // A round of work that ended stops its task's timer at the moment it ended, even when this runs later, as after a restart.
-export function tick_pomodoro(now: string): PomodoroState[] {
-  const current = get_pomodoro()
+export function tick_pomodoro(database: SqlDatabase, now: string): PomodoroState[] {
+  const current = get_pomodoro(database)
   if (!current) return []
-  const { state, ended } = advance_pomodoro(current, new Date(now), get_settings())
+  const { state, ended } = advance_pomodoro(current, new Date(now), task_settings(database))
   if (ended.length === 0) return []
-  for (const phase of ended) if (phase.phase === 'work' && phase.phase_ends_at) stop_timer(phase.phase_ends_at, phase.task_id)
-  set_setting('pomodoro', state)
+  for (const phase of ended) if (phase.phase === 'work' && phase.phase_ends_at) stop_timer(database, phase.phase_ends_at, phase.task_id)
+  save_setting(database, 'pomodoro', state)
   return ended
 }
 
@@ -695,25 +603,25 @@ export function tick_pomodoro(now: string): PomodoroState[] {
 // Tag group queries
 // ============================================================================
 
-export function list_tag_groups(): TagGroup[] {
-  const rows = open_database().prepare('SELECT * FROM tag_groups ORDER BY position').all() as unknown as (Omit<TagGroup, 'is_single_choice' | 'is_rule'> & {
+export function list_tag_groups(database: SqlDatabase): TagGroup[] {
+  const rows = database.prepare('SELECT * FROM tag_groups ORDER BY position').all() as unknown as (Omit<TagGroup, 'is_single_choice' | 'is_rule'> & {
     is_single_choice: number
     is_rule: number
   })[]
   return rows.map((row) => ({ ...row, is_single_choice: row.is_single_choice === 1, is_rule: row.is_rule === 1 }))
 }
 
-export function add_tag_group(name: string, is_rule: boolean): TagGroup {
+export function add_tag_group(database: SqlDatabase, name: string, is_rule: boolean): TagGroup {
   const group: TagGroup = {
     id: crypto.randomUUID(),
     name,
     created_at: new Date().toISOString(),
-    position: next_position('tag_groups'),
+    position: next_position(database, 'tag_groups'),
     is_single_choice: false,
     is_rule
   }
 
-  open_database()
+  database
     .prepare('INSERT INTO tag_groups (id, name, created_at, position, is_rule) VALUES (?, ?, ?, ?, ?)')
     .run(group.id, group.name, group.created_at, group.position, is_rule ? 1 : 0)
 
@@ -722,8 +630,8 @@ export function add_tag_group(name: string, is_rule: boolean): TagGroup {
 
 // A group turned to rules gives each plain tag an empty rule and takes its tags off every task; one turned plain drops the rules.
 // Only a plain group can limit a task to one tag, and turning that on leaves tasks already holding several as they are.
-export function update_tag_group(group_id: string, name: string, is_rule: boolean, is_single_choice: boolean): void {
-  write((database) => {
+export function update_tag_group(database: SqlDatabase, group_id: string, name: string, is_rule: boolean, is_single_choice: boolean): void {
+  write(database, (database) => {
     database
       .prepare('UPDATE tag_groups SET name = ?, is_rule = ?, is_single_choice = ? WHERE id = ?')
       .run(name, is_rule ? 1 : 0, is_single_choice && !is_rule ? 1 : 0, group_id)
@@ -737,41 +645,41 @@ export function update_tag_group(group_id: string, name: string, is_rule: boolea
 }
 
 // Its tags go with it, while their tasks stay and only lose the tags.
-export function remove_tag_group(group_id: string): void {
-  write((database) => database.prepare('DELETE FROM tag_groups WHERE id = ?').run(group_id))
+export function remove_tag_group(database: SqlDatabase, group_id: string): void {
+  write(database, (database) => database.prepare('DELETE FROM tag_groups WHERE id = ?').run(group_id))
 }
 
-export function move_tag_group(group_id: string, position: number): void {
-  open_database().prepare('UPDATE tag_groups SET position = ? WHERE id = ?').run(position, group_id)
+export function move_tag_group(database: SqlDatabase, group_id: string, position: number): void {
+  database.prepare('UPDATE tag_groups SET position = ? WHERE id = ?').run(position, group_id)
 }
 
 // ============================================================================
 // Tag queries
 // ============================================================================
 
-export function list_tags(): Tag[] {
-  const rows = open_database().prepare('SELECT * FROM tags ORDER BY position').all() as unknown as (Omit<Tag, 'rule' | 'shows_on_rows'> & {
+export function list_tags(database: SqlDatabase): Tag[] {
+  const rows = database.prepare('SELECT * FROM tags ORDER BY position').all() as unknown as (Omit<Tag, 'rule' | 'shows_on_rows'> & {
     rule: string | null
     shows_on_rows: number
   })[]
   return rows.map((row) => ({ ...row, rule: row.rule === null ? null : (JSON.parse(row.rule) as TagRule), shows_on_rows: row.shows_on_rows !== 0 }))
 }
 
-export function add_tag(name: string, group_id: string, parent_id: string | null, rule: TagRule | null, color: string | null, icon: string | null, shows_on_rows: boolean): Tag {
+export function add_tag(database: SqlDatabase, name: string, group_id: string, parent_id: string | null, rule: TagRule | null, color: string | null, icon: string | null, shows_on_rows: boolean): Tag {
   const tag: Tag = {
     id: crypto.randomUUID(),
     name,
     created_at: new Date().toISOString(),
     group_id,
     parent_id,
-    position: next_position('tags'),
+    position: next_position(database, 'tags'),
     rule,
     color,
     icon,
     shows_on_rows
   }
 
-  open_database()
+  database
     .prepare('INSERT INTO tags (id, name, created_at, group_id, parent_id, position, rule, color, icon, shows_on_rows) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
     .run(tag.id, tag.name, tag.created_at, tag.group_id, tag.parent_id, tag.position, rule === null ? null : JSON.stringify(rule), color, icon, shows_on_rows ? 1 : 0)
 
@@ -779,8 +687,8 @@ export function add_tag(name: string, group_id: string, parent_id: string | null
 }
 
 // A rule tag is never held by hand, so giving the tag a rule takes it off every task that had it.
-export function update_tag(tag_id: string, name: string, rule: TagRule | null, color: string | null, icon: string | null, shows_on_rows: boolean): void {
-  write((database) => {
+export function update_tag(database: SqlDatabase, tag_id: string, name: string, rule: TagRule | null, color: string | null, icon: string | null, shows_on_rows: boolean): void {
+  write(database, (database) => {
     database
       .prepare('UPDATE tags SET name = ?, rule = ?, color = ?, icon = ?, shows_on_rows = ? WHERE id = ?')
       .run(name, rule === null ? null : JSON.stringify(rule), color, icon, shows_on_rows ? 1 : 0, tag_id)
@@ -789,42 +697,23 @@ export function update_tag(tag_id: string, name: string, rule: TagRule | null, c
 }
 
 // Sub-tags go with it, while its tasks stay and only lose the tags.
-export function remove_tag(tag_id: string): void {
-  write((database) => database.prepare('DELETE FROM tags WHERE id = ?').run(tag_id))
+export function remove_tag(database: SqlDatabase, tag_id: string): void {
+  write(database, (database) => database.prepare('DELETE FROM tags WHERE id = ?').run(tag_id))
 }
 
-export function move_tag(tag_id: string, parent_id: string | null, position: number): void {
-  open_database().prepare('UPDATE tags SET parent_id = ?, position = ? WHERE id = ?').run(parent_id, position, tag_id)
+export function move_tag(database: SqlDatabase, tag_id: string, parent_id: string | null, position: number): void {
+  database.prepare('UPDATE tags SET parent_id = ?, position = ? WHERE id = ?').run(parent_id, position, tag_id)
 }
 
 // ============================================================================
 // Setting queries
 // ============================================================================
 
-// Each value is stored as JSON, and any setting never saved keeps its default.
-export function get_settings(): Settings {
-  const rows = open_database().prepare('SELECT key, value FROM settings').all() as { key: string; value: string }[]
-  const settings: Record<string, unknown> = { ...DEFAULT_SETTINGS }
-
-  for (const row of rows) {
-    if (row.key in DEFAULT_SETTINGS) settings[row.key] = JSON.parse(row.value)
-  }
-  // The older on-off date grouping carries over until a grouping is picked.
-  const old_group_by_date = rows.find((row) => row.key === 'group_by_date')
-  if (old_group_by_date?.value === 'true' && !rows.some((row) => row.key === 'task_grouping')) settings.task_grouping = 'date'
-  settings.task_durations = (settings.task_durations as Parameters<typeof saved_task_duration>[0][]).map(saved_task_duration)
-  settings.date_ranges = (settings.date_ranges as Parameters<typeof saved_date_range>[0][]).map(saved_date_range)
-
-  return settings as unknown as Settings
+// Every setting, the ones never saved at their defaults.
+export function task_settings(database: SqlDatabase): Settings {
+  return settings_from(read_stored_settings(database))
 }
 
-export function set_setting<Key extends keyof Settings>(key: Key, value: Settings[Key]): void {
-  if (!(key in DEFAULT_SETTINGS)) throw new Error(`unknown setting: ${key}`)
-
-  open_database()
-    .prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value')
-    .run(key, JSON.stringify(value))
-  // A shorter period takes effect at once rather than at the next hourly pass.
-  const database = open_database()
-  if (key === 'prune_history' || key === 'history_days') in_transaction(database, () => prune_history(database))
+export function save_setting<Key extends keyof Settings>(database: SqlDatabase, key: Key, value: Settings[Key]): void {
+  write_setting(database, key, value)
 }

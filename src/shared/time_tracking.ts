@@ -1,7 +1,7 @@
-import { format_local } from '@x-tech-laboratories/x-libs/dates'
-import { format_duration } from '@x-tech-laboratories/x-libs/durations'
+import { format_local } from '@x-tech-laboratories/x-app/dates'
+import { format_duration } from '@x-tech-laboratories/x-app/durations'
 
-import type { Task } from './tasks'
+import type { Task } from './tasks.ts'
 
 // ============================================================================
 // Time entries

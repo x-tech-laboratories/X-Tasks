@@ -1,4 +1,4 @@
-import { add_days, day_of, read_day, today_of, VALUE_DATE_OPTIONS, weekday_of } from './dates'
+import { add_days, day_of, read_day, today_of, VALUE_DATE_OPTIONS, weekday_of } from './dates.ts'
 
 // ============================================================================
 // Repeat phrases

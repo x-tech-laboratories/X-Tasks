@@ -1,15 +1,16 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { diffWordsWithSpace } from 'diff'
 
-import { cx } from '@x-tech-laboratories/x-libs/web/dom'
-import { Dialog } from '@x-tech-laboratories/x-libs/web/react/dialog'
-import { has_time, parse_local } from '@x-tech-laboratories/x-libs/dates'
-import { describe_recurrence } from '@shared/schedule'
-import type { TaskDateField, TaskRelationship } from '@shared/settings'
-import type { Tag, Task } from '@shared/tasks'
-import { time_spent_label } from '@shared/time_tracking'
-import { changed_fields, is_same_snapshot, SNAPSHOT_FIELDS, type SnapshotField, type SnapshotLink, type TaskSnapshot, type TaskVersion, type VersionKind } from '@shared/versions'
-import { tag_path } from './views'
+import { cx } from '@x-tech-laboratories/x-app/web/dom'
+import { Dialog } from '@x-tech-laboratories/x-app/web/react/dialog'
+import { has_time, parse_local } from '@x-tech-laboratories/x-app/dates'
+import { describe_recurrence } from '../shared/schedule.ts'
+import type { TaskDateField, TaskRelationship } from '../shared/settings.ts'
+import type { Tag, Task } from '../shared/tasks.ts'
+import { time_spent_label } from '../shared/time_tracking.ts'
+import { changed_fields, is_same_snapshot, SNAPSHOT_FIELDS, type SnapshotField, type SnapshotLink, type TaskSnapshot, type TaskVersion, type VersionKind } from '../shared/versions.ts'
+import { tag_path } from './views.ts'
+import { calls } from './api.ts'
 
 // ============================================================================
 // Names
@@ -214,7 +215,7 @@ export function TaskHistoryDialog({ task_id, version_id, context, on_restored, o
   const [is_restoring, set_is_restoring] = useState(false)
 
   function load(): Promise<TaskVersion[]> {
-    return window.x_tasks.list_task_versions(task_id).then((loaded) => {
+    return calls().list_task_versions(task_id).then((loaded) => {
       set_versions(loaded)
       return loaded
     })
@@ -232,7 +233,7 @@ export function TaskHistoryDialog({ task_id, version_id, context, on_restored, o
     if (!selected) return
     set_is_restoring(true)
     try {
-      await window.x_tasks.restore_task_version(selected.id)
+      await calls().restore_task_version(selected.id)
       const loaded = await load()
       set_selected_id(loaded[0]?.id ?? null)
       set_comparison('previous')

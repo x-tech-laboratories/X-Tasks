@@ -1,11 +1,10 @@
-import { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { DEFAULT_SETTINGS } from '../src/shared/settings'
-import { advance_pomodoro, next_pomodoro, pomodoro_ended_message, pomodoro_in_phase, pomodoro_label, pomodoro_seconds, type Pomodoro } from '../src/shared/pomodoro'
-import {
-  add_task, attach_task_database, close_task_database, get_pomodoro, list_time_entries, next_pomodoro_round, skip_pomodoro_break, start_pomodoro, stop_pomodoro, tick_pomodoro
-} from '../src/shared/task_database'
+import { DEFAULT_SETTINGS } from '../src/shared/settings.ts'
+import { advance_pomodoro, next_pomodoro, pomodoro_ended_message, pomodoro_in_phase, pomodoro_label, pomodoro_seconds, type Pomodoro } from '../src/shared/pomodoro.ts'
+import { open_test_database, close_test_database, store } from './store.ts'
+
+const { add_task, get_pomodoro, list_time_entries, next_pomodoro_round, skip_pomodoro_break, start_pomodoro, stop_pomodoro, tick_pomodoro } = store
 
 // ============================================================================
 // Pomodoro
@@ -69,8 +68,8 @@ describe('a running pomodoro', () => {
 })
 
 describe('the stored pomodoro', () => {
-  beforeEach(() => attach_task_database(new DatabaseSync(':memory:'), ':memory:'))
-  afterEach(() => close_task_database())
+  beforeEach(() => open_test_database())
+  afterEach(() => close_test_database())
 
   it('times its task, stops the timer where the round ended, and outlasts being read again', () => {
     const task = add_task('Write report', null, [], null)

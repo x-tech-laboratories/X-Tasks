@@ -4,13 +4,13 @@ sidebar:
   order: 4
 ---
 
-Each desktop daemon, Android install and `x-tasks-server` owns a full database and is a **peer** of the others. There is
+Each desktop daemon, Android install and web server owns a full database and is a **peer** of the others. There is
 no hub: every peer syncs with the peers it is paired with and passes on what it took from the others, so peers that
 never reach each other still end up alike.
 
 ## Cells
 
-X-Libs' `sync_engine`, set up in `src/shared/task_sync.ts`, tracks every synced value as a **cell**: one column of one row, with the time it was last
+X-App's `sync_engine`, which the base app sets up from the tables in `src/shared/task_sync.ts`, tracks every synced value as a **cell**: one column of one row, with the time it was last
 written and the device that wrote it. A row's existence is a cell of its own. Every write to a synced table updates
 its cells and bumps a sequence number.
 
@@ -20,7 +20,7 @@ tasks before their tags, completions and time entries.
 
 ## Peers
 
-X-Libs' `sync_peer`, set up in `src/shared/task_sync_peer.ts`, runs in the desktop daemon, on the phone and in the server.
+X-App's `sync_peer`, which the base app sets up, runs in the desktop daemon, on the phone and in the server.
 Two devices pair through a one-time code that carries the reachable one's address and public key; every call between
 them is then sealed with both devices' keys (tweetnacl's box), so it needs no account or token. Each peer keeps a cursor
 per paired device, exchanges changes on a timer and after local writes, and holds a waiting call open to hear of the
@@ -29,7 +29,7 @@ and a removal reaches every one.
 
 | Who answers         | Where                                   | Turned on by                                       |
 | :------------------ | :-------------------------------------- | :------------------------------------------------- |
-| `x-tasks-server`    | `api/sync/peer`, open without sign-in   | always; `X_TASKS_SYNC_ADDRESS` names its address    |
+| the web server      | `api/sync/peer`, open without sign-in   | always; the config's `sync_address` names its address |
 | The desktop daemon  | its own port, announced by mDNS         | **Let other devices connect** (`sync-listening.json`) |
 | A phone             | nobody; it reaches out                  |                                                    |
 

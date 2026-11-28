@@ -1,17 +1,19 @@
 import { LocalNotifications } from '@capacitor/local-notifications'
-import { keep_phone_notices as keep_notices, type PhoneNotice, type PhoneNotices } from '@x-tech-laboratories/x-libs/phone_notices'
+import type { StartPhoneServices } from '@x-tech-laboratories/x-app/app/web/android'
+import { keep_phone_notices as keep_notices, type PhoneNotice, type PhoneNotices } from '@x-tech-laboratories/x-app/phone_notices'
 
-import { pomodoro_ended_message, type PomodoroState } from '@shared/pomodoro'
-import { reminder_body, reminders_between } from '@shared/reminders'
-import type { Settings } from '@shared/settings'
-import type { Task } from '@shared/tasks'
+import { pomodoro_ended_message, type PomodoroState } from '../../shared/pomodoro.ts'
+import { reminder_body, reminders_between } from '../../shared/reminders.ts'
+import type { Settings } from '../../shared/settings.ts'
+import { get_pomodoro, list_tasks, task_settings } from '../../shared/task_database.ts'
+import type { Task } from '../../shared/tasks.ts'
 
 // ============================================================================
 // Phone notices
 // ============================================================================
 
 // A phone has no daemon, so whatever must reach the user while the app is closed is handed to Android ahead of time:
-// each timed task's reminder and the end of the running Pomodoro phase. X-Libs sets them again whenever the tasks or
+// each timed task's reminder and the end of the running Pomodoro phase. X-App sets them again whenever the tasks or
 // settings change, and each time the app opens or comes back, so a moved or finished task never rings.
 
 // Every notice due from now until a later moment, each tap opening its task.
@@ -56,4 +58,18 @@ export function keep_phone_notices(host: PhoneNoticeHost): PhoneNotices {
     },
     on_error: (error) => console.error('could not set reminders', error)
   })
+}
+
+// ============================================================================
+// Services
+// ============================================================================
+
+// The phone's own work: its notices, set again after every change, and a tapped one opening its task.
+export const phone_services: StartPhoneServices = ({ database }) => {
+  const notices = keep_phone_notices({
+    read: () => ({ tasks: list_tasks(database()), settings: task_settings(database()), pomodoro: get_pomodoro(database()) }),
+    open_task: (task_id) => void (window.location.hash = `#/task/${task_id}`)
+  })
+  void (task_settings(database()).remind_due_tasks ? notices.ask_permission() : Promise.resolve()).finally(notices.refresh)
+  return { changed: () => notices.refresh() }
 }

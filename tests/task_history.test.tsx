@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
-import '@x-tech-laboratories/x-libs/web/react/test_stubs'
+import '@x-tech-laboratories/x-app/web/react/test_stubs'
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
-import type { TasksApi } from '../src/shared/tasks.ts'
 import type { TaskSnapshot, TaskVersion } from '../src/shared/versions.ts'
 import { TaskHistoryDialog, type HistoryContext } from '../src/web/TaskHistory.tsx'
 import { make_tag } from './fixtures.ts'
+import { set_page_api } from '@x-tech-laboratories/x-app/app/web/page'
 
 afterEach(cleanup)
 
@@ -41,7 +41,7 @@ function install_versions(versions: TaskVersion[]) {
       shown.unshift(version(shown.length + 1, 'restored', restored.snapshot, shown[0]!.snapshot, version_id))
     })
   }
-  window.x_tasks = api as unknown as TasksApi
+  set_page_api({ host: 'desktop', calls: api as never, device: null, backups: null, on_change: () => () => undefined })
   return api
 }
 

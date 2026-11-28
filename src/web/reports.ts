@@ -1,12 +1,12 @@
-import type { ReportWidget, TaskRelationship } from '@shared/settings'
-import { format_local, parse_local } from '@x-tech-laboratories/x-libs/dates'
+import type { ReportWidget, TaskRelationship } from '../shared/settings.ts'
+import { format_local, parse_local } from '@x-tech-laboratories/x-app/dates'
 import {
   record_since, repeating_ancestor_of, routine_history, routine_streak, subtask_history, subtask_streak, type HistoryMark, type RoutineRecord,
   type RoutineStreak
-} from '@shared/streaks'
-import type { Completion, Tag, Task } from '@shared/tasks'
-import { children_of } from '@x-tech-laboratories/x-libs/web/tree'
-import { task_is_in_view } from './views'
+} from '../shared/streaks.ts'
+import type { Completion, Tag, Task } from '../shared/tasks.ts'
+import { children_of } from '@x-tech-laboratories/x-app/web/tree'
+import { task_is_in_view } from './views.ts'
 
 // ============================================================================
 // Days

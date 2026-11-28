@@ -1,8 +1,8 @@
-import { next_occurrence } from '@x-tech-laboratories/x-libs/recurrence'
+import { next_occurrence } from '@x-tech-laboratories/x-app/recurrence'
 
-import { format_local, has_time, parse_local } from '@x-tech-laboratories/x-libs/dates'
-import { recurrence_anchor, rule_format } from '@shared/schedule'
-import type { Completion, CompletionLogChange, Task } from '@shared/tasks'
+import { format_local, has_time, parse_local } from '@x-tech-laboratories/x-app/dates'
+import { recurrence_anchor, rule_format } from './schedule.ts'
+import type { Completion, CompletionLogChange, Task } from './tasks.ts'
 
 // ============================================================================
 // Completion log

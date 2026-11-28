@@ -1,8 +1,8 @@
-import { format_local, parse_local } from '@x-tech-laboratories/x-libs/dates'
-import { all_of, any_of, empty_quick_add, finished_quick_add, none_of, priority_tag, tag_query, text_query, with_date, with_problem, with_tag, with_tag_named } from './building'
-import { add_days, day_of, find_task_date, read_day, read_time, today_of, TITLE_DATE_OPTIONS, type DateOptions } from './dates'
-import { find_repeat } from './repeats'
-import type { DayRelation, QuickAdd, SearchQuery, Syntax, SyntaxContext } from './types'
+import { format_local, parse_local } from '@x-tech-laboratories/x-app/dates'
+import { all_of, any_of, empty_quick_add, finished_quick_add, none_of, priority_tag, tag_query, text_query, with_date, with_problem, with_tag, with_tag_named } from './building.ts'
+import { add_days, day_of, find_task_date, read_day, read_time, today_of, TITLE_DATE_OPTIONS, type DateOptions } from './dates.ts'
+import { find_repeat } from './repeats.ts'
+import type { DayRelation, QuickAdd, SearchQuery, Syntax, SyntaxContext } from './types.ts'
 
 // ============================================================================
 // Quick add

@@ -1,9 +1,11 @@
-import { history_item_changes, item_calls, type ItemFields } from '@x-tech-laboratories/x-libs/items'
+import { history_item_changes, item_calls, type ItemFields } from '@x-tech-laboratories/x-app/items'
 
-import { list_tags, list_tasks, open_database } from './task_database'
-import { TASK_LINK_SCHEME, type Task } from './tasks'
-import { task_history } from './task_versions'
-import type { TaskSnapshot } from './versions'
+import type { SqlDatabase } from '@x-tech-laboratories/x-app/sql'
+
+import { list_tags, list_tasks } from './task_database.ts'
+import { TASK_LINK_SCHEME, type Task } from './tasks.ts'
+import { task_history } from './task_versions.ts'
+import type { TaskSnapshot } from './versions.ts'
 
 // ============================================================================
 // Items for other apps
@@ -47,8 +49,8 @@ interface Names {
   tasks: Map<string, string>
 }
 
-function current_names(tasks: Task[]): Names {
-  return { tags: new Map(list_tags().map((tag) => [tag.id, tag.name])), tasks: new Map(tasks.map((task) => [task.id, task.title])) }
+function current_names(database: SqlDatabase, tasks: Task[]): Names {
+  return { tags: new Map(list_tags(database).map((tag) => [tag.id, tag.name])), tasks: new Map(tasks.map((task) => [task.id, task.title])) }
 }
 
 function item_of(task: TaskFacts, names: Names): Omit<ItemFields, 'id' | 'kind' | 'changed_at'> {
@@ -56,14 +58,14 @@ function item_of(task: TaskFacts, names: Names): Omit<ItemFields, 'id' | 'kind' 
 }
 
 // When each task last changed, from its newest version; a task with none yet goes by when it was made.
-function changed_times(): Map<string, string> {
-  const rows = open_database().prepare('SELECT task_id, MAX(changed_at) AS changed_at FROM task_versions GROUP BY task_id').all() as { task_id: string; changed_at: string }[]
+function changed_times(database: SqlDatabase): Map<string, string> {
+  const rows = database.prepare('SELECT task_id, MAX(changed_at) AS changed_at FROM task_versions GROUP BY task_id').all() as { task_id: string; changed_at: string }[]
   return new Map(rows.map((row) => [row.task_id, row.changed_at]))
 }
 
-function task_items(tasks: Task[], all_tasks: Task[]): ItemFields[] {
-  const names = current_names(all_tasks)
-  const times = changed_times()
+function task_items(database: SqlDatabase, tasks: Task[], all_tasks: Task[]): ItemFields[] {
+  const names = current_names(database, all_tasks)
+  const times = changed_times(database)
   return tasks.map((task) => ({ ...item_of(task, names), id: task.id, kind: 'task', changed_at: times.get(task.id) ?? task.created_at }))
 }
 
@@ -96,14 +98,14 @@ function match_score(task: Task, phrase: string, words: string[]): number {
 
 // Tasks whose title or notes hold the text, done ones included: the best match first, then open before done, then the
 // most recently changed.
-export function search_tasks(query: string, limit: number): ItemFields[] {
+export function search_tasks(database: SqlDatabase, query: string, limit: number): ItemFields[] {
   const phrase = folded(query).replace(/\s+/g, ' ').trim()
   const words = [...new Set(phrase.split(' ').filter((word) => word !== ''))]
   if (words.length === 0) return []
 
-  const all_tasks = list_tasks()
+  const all_tasks = list_tasks(database)
   const scored = all_tasks.map((task) => ({ task, score: match_score(task, phrase, words) })).filter(({ score }) => score > 0)
-  const items = new Map(task_items(scored.map(({ task }) => task), all_tasks).map((item) => [item.id, item]))
+  const items = new Map(task_items(database, scored.map(({ task }) => task), all_tasks).map((item) => [item.id, item]))
   return scored
     .sort(
       (first, second) =>
@@ -119,29 +121,45 @@ export function search_tasks(query: string, limit: number): ItemFields[] {
 // The calls
 // ============================================================================
 
-export const task_item_calls = item_calls(
+// The calls on one database.
+export function task_item_calls(database: SqlDatabase) {
+  return item_calls(
   {
     kinds: [{ kind: 'task', label: 'Task', has_text: true }],
-    search: search_tasks,
+    search: (query, limit) => search_tasks(database, query, limit),
     get: (ids) => {
-      const all_tasks = list_tasks()
+      const all_tasks = list_tasks(database)
       const wanted = new Set(ids)
-      return task_items(all_tasks.filter((task) => wanted.has(task.id)), all_tasks)
+      return task_items(database, all_tasks.filter((task) => wanted.has(task.id)), all_tasks)
     },
     // From the task history, so a deleted task is listed as gone; tag and parent names are those of today.
     changes: (since, limit) => {
-      const names = current_names(list_tasks())
-      return history_item_changes<TaskSnapshot>([{ kind: 'task', history: task_history, item: (snapshot) => item_of(snapshot, names) }], open_database)(since, limit)
+      const names = current_names(database, list_tasks(database))
+      return history_item_changes<TaskSnapshot>([{ kind: 'task', history: task_history, item: (snapshot) => item_of(snapshot, names) }], () => database)(since, limit)
     },
     // A task's notes as written, Markdown; the title is the item's already. A task with no notes is left out.
     text: (ids) => {
       const wanted = new Set(ids)
-      const tasks = list_tasks().filter((task) => wanted.has(task.id) && task.notes.trim() !== '')
-      const times = changed_times()
+      const tasks = list_tasks(database).filter((task) => wanted.has(task.id) && task.notes.trim() !== '')
+      const times = changed_times(database)
       return tasks.map((task) => ({ id: task.id, text: task.notes, format: 'markdown' as const, changed_at: times.get(task.id) ?? task.created_at }))
     }
   },
   { scheme: TASK_LINK_SCHEME }
-)
+  )
+}
 
-export const task_item_methods = task_item_calls.methods
+type ItemCalls = ReturnType<typeof task_item_calls>['methods']
+type OnDatabase<Methods> = { [Name in keyof Methods]: Methods[Name] extends (...args: infer Args) => infer Result ? (database: SqlDatabase, ...args: Args) => Result : never }
+
+// The item calls as store calls, each run on the database it is given.
+export const task_item_methods: OnDatabase<ItemCalls> = {
+  list_item_kinds: (database, ...args) => task_item_calls(database).methods.list_item_kinds(...args),
+  search_items: (database, ...args) => task_item_calls(database).methods.search_items(...args),
+  get_items: (database, ...args) => task_item_calls(database).methods.get_items(...args),
+  list_item_changes: (database, ...args) => task_item_calls(database).methods.list_item_changes(...args),
+  get_item_texts: (database, ...args) => task_item_calls(database).methods.get_item_texts(...args)
+}
+
+// What each item call does and takes.
+export const task_item_api = item_calls({ kinds: [], search: () => [], get: () => [], changes: () => [], text: () => [] }, { scheme: TASK_LINK_SCHEME }).api

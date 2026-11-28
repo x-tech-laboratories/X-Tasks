@@ -61,7 +61,7 @@ The same app runs in three places, with the same features and the same look:
 | Platform    | What it is                                                                                     |
 | :---------- | :--------------------------------------------------------------------------------------------- |
 | **Desktop** | An Electron app for Linux, with its own database on your computer. Works fully offline.         |
-| **Web**     | `x-tasks-server` serves the app to any browser, signed in with an access token.                 |
+| **Web**     | The web server serves the app to any browser, signed in with a name and password.                 |
 | **Android** | A native app built from the same page, with its own database on the phone. Works fully offline. |
 
 | Phone: sidebar drawer | Phone: task details | Dark theme |

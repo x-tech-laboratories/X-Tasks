@@ -1,18 +1,16 @@
-import { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import {
-  add_tag, add_tag_group, add_task, attach_task_database, close_task_database, link_tasks, list_recent_versions, list_task_versions, list_tasks, move_task, open_database,
-  remove_task, restore_task_version, set_setting, set_task_notes, set_task_title, tag_task
-} from '../src/shared/task_database'
-import { task_sync } from '../src/shared/task_sync'
+import { open_test_database, close_test_database, store, test_database } from './store.ts'
+
+const { add_tag, add_tag_group, add_task, link_tasks, list_recent_versions, list_task_versions, list_tasks, move_task, remove_task, restore_task_version, set_task_notes, set_task_title, tag_task } = store
+import { app } from '../src/app.ts'
 
 // ============================================================================
 // Setup
 // ============================================================================
 
-beforeEach(() => attach_task_database(new DatabaseSync(':memory:'), ':memory:'))
-afterEach(() => close_task_database())
+beforeEach(() => open_test_database())
+afterEach(() => close_test_database())
 
 function kinds_of(task_id: string): string[] {
   return list_task_versions(task_id).map((version) => version.kind)
@@ -143,11 +141,11 @@ describe('syncing history', () => {
   it('brings another device its versions, marked as made elsewhere, without recording its own', () => {
     const task = add_task('Buy milk', null, [], null)
     set_task_title(task.id, 'Buy oat milk')
-    const { changes } = task_sync.collect_changes_since(open_database(), 0, '')
-    close_task_database()
-    attach_task_database(new DatabaseSync(':memory:'), ':memory:')
+    const { changes } = app.sync_engine.collect_changes_since(test_database(), 0, '')
+    close_test_database()
+    open_test_database()
 
-    task_sync.apply_changes(open_database(), changes)
+    app.sync_engine.apply_changes(test_database(), changes)
     const versions = list_task_versions(task.id)
 
     expect(versions.map((version) => [version.kind, version.origin])).toEqual([['edited', 'elsewhere'], ['created', 'elsewhere']])
@@ -156,10 +154,10 @@ describe('syncing history', () => {
 
   it('records changes made here to a synced task, after the synced ones', () => {
     const task = add_task('Buy milk', null, [], null)
-    const { changes } = task_sync.collect_changes_since(open_database(), 0, '')
-    close_task_database()
-    attach_task_database(new DatabaseSync(':memory:'), ':memory:')
-    task_sync.apply_changes(open_database(), changes)
+    const { changes } = app.sync_engine.collect_changes_since(test_database(), 0, '')
+    close_test_database()
+    open_test_database()
+    app.sync_engine.apply_changes(test_database(), changes)
 
     set_task_title(task.id, 'Buy bread')
 
@@ -171,24 +169,24 @@ describe('syncing history', () => {
     set_task_title(task.id, 'Buy bread')
     const created = list_task_versions(task.id).at(-1)!
     restore_task_version(created.id)
-    const { changes } = task_sync.collect_changes_since(open_database(), 0, '')
-    close_task_database()
-    attach_task_database(new DatabaseSync(':memory:'), ':memory:')
+    const { changes } = app.sync_engine.collect_changes_since(test_database(), 0, '')
+    close_test_database()
+    open_test_database()
 
-    task_sync.apply_changes(open_database(), changes)
+    app.sync_engine.apply_changes(test_database(), changes)
 
     expect(list_task_versions(task.id)[0]!.restored_from).toBe(created.id)
   })
 
   it('leaves no task waiting for a version once changes from another device are applied', () => {
     const task = add_task('Buy milk', null, [], null)
-    const { changes } = task_sync.collect_changes_since(open_database(), 0, '')
-    close_task_database()
-    attach_task_database(new DatabaseSync(':memory:'), ':memory:')
+    const { changes } = app.sync_engine.collect_changes_since(test_database(), 0, '')
+    close_test_database()
+    open_test_database()
 
-    task_sync.apply_changes(open_database(), changes)
+    app.sync_engine.apply_changes(test_database(), changes)
 
-    expect(open_database().prepare('SELECT count(*) AS count FROM task_versions_pending').get()).toEqual({ count: 0 })
+    expect(test_database().prepare('SELECT count(*) AS count FROM task_versions_pending').get()).toEqual({ count: 0 })
     expect(list_task_versions(task.id).map((version) => version.kind)).toEqual(['created'])
   })
 })
@@ -199,41 +197,32 @@ describe('syncing history', () => {
 
 describe('pruning history', () => {
   function age_versions(days: number): void {
-    open_database().prepare('UPDATE task_versions SET changed_at = ?').run(new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString())
+    test_database().prepare('UPDATE task_versions SET changed_at = ?').run(new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString())
   }
 
-  it('keeps the newest version of a task however old', () => {
+  it('keeps every version until days are set', () => {
     const task = add_task('Buy milk', null, [], null)
     set_task_title(task.id, 'Buy bread')
     age_versions(400)
-
-    set_setting('prune_history', true)
-
-    expect(list_task_versions(task.id).map((version) => version.snapshot.title)).toEqual(['Buy bread'])
-  })
-
-  it('keeps every version while pruning is off', () => {
-    const task = add_task('Buy milk', null, [], null)
-    set_task_title(task.id, 'Buy bread')
-    age_versions(400)
-
-    set_setting('history_days', 30)
+    app.open_store(test_database())
 
     expect(kinds_of(task.id)).toHaveLength(2)
   })
 
-  it('drops old versions and deleted tasks gone that long', () => {
+  it('drops old versions and deleted tasks gone that long, keeping the newest of each task however old', () => {
     const kept = add_task('Buy milk', null, [], null)
     set_task_title(kept.id, 'Buy bread')
+    const old = add_task('Old', null, [], null)
     const deleted = add_task('Old idea', null, [], null)
     remove_task(deleted.id)
     age_versions(40)
     set_task_notes(kept.id, 'Wholemeal')
 
-    set_setting('history_days', 30)
-    set_setting('prune_history', true)
+    store.set_setting('history_days', 30)
+    app.open_store(test_database())
 
     expect(list_task_versions(kept.id).map((version) => version.snapshot.notes)).toEqual(['Wholemeal'])
+    expect(list_task_versions(old.id)).toHaveLength(1)
     expect(kinds_of(deleted.id)).toEqual([])
   })
 })

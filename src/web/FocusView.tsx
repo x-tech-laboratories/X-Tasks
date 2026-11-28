@@ -1,13 +1,13 @@
-import { format_local } from '@x-tech-laboratories/x-libs/dates'
-import { format_clock } from '@x-tech-laboratories/x-libs/durations'
-import { Dialog } from '@x-tech-laboratories/x-libs/web/react/dialog'
-import { Markdown } from '@x-tech-laboratories/x-libs/web/react/markdown'
-import { ProgressBar } from '@x-tech-laboratories/x-libs/web/react/progress'
-import { use_now } from '@x-tech-laboratories/x-libs/web/react/time'
-import type { Task } from '@shared/tasks'
-import { entry_seconds, seconds_by_day, short_time_label, type TimeEntry } from '@shared/time_tracking'
-import { pomodoro_label, type PomodoroState } from '@shared/pomodoro'
-import { use_pomodoro_countdown } from './TimeTracking'
+import { format_local } from '@x-tech-laboratories/x-app/dates'
+import { format_clock } from '@x-tech-laboratories/x-app/durations'
+import { Dialog } from '@x-tech-laboratories/x-app/web/react/dialog'
+import { Markdown } from '@x-tech-laboratories/x-app/web/react/markdown'
+import { ProgressBar } from '@x-tech-laboratories/x-app/web/react/progress'
+import { use_now } from '@x-tech-laboratories/x-app/web/react/time'
+import type { Task } from '../shared/tasks.ts'
+import { entry_seconds, seconds_by_day, short_time_label, type TimeEntry } from '../shared/time_tracking.ts'
+import { pomodoro_label, type PomodoroState } from '../shared/pomodoro.ts'
+import { use_pomodoro_countdown } from './TimeTracking.tsx'
 
 // ============================================================================
 // Focus view

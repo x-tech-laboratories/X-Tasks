@@ -1,6 +1,6 @@
-import type { Settings, TaskLayout, ViewLayout } from '@shared/settings'
-import type { View } from '@shared/tasks'
-import { view_key } from './grouping'
+import type { Settings, TaskLayout, ViewLayout } from '../shared/settings.ts'
+import type { View } from '../shared/tasks.ts'
+import { view_key } from './grouping.ts'
 
 // ============================================================================
 // Choices

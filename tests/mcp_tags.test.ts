@@ -1,36 +1,33 @@
-import { DatabaseSync } from 'node:sqlite'
-
-import { Client } from '@modelcontextprotocol/sdk/client/index.js'
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { create_mcp_server } from '../src/daemon/mcp_server'
-import { EMPTY_RULE } from '../src/shared/tasks'
-import { add_tag, add_tag_group, add_task, attach_task_database, close_task_database, list_tag_groups, list_tags, list_tasks, tag_task } from '../src/shared/task_database'
+import { EMPTY_RULE } from '../src/shared/tasks.ts'
+import { start_test_server, type TestServer } from './mcp.ts'
+import { close_test_database, open_test_database, store } from './store.ts'
+
+const { add_tag, add_tag_group, add_task, list_tag_groups, list_tags, list_tasks, tag_task } = store
 
 // ============================================================================
 // Setup
 // ============================================================================
 
-let client: Client
+let test_server: TestServer
 let on_change: ReturnType<typeof vi.fn<() => void>>
 
 beforeEach(async () => {
-  attach_task_database(new DatabaseSync(':memory:'), ':memory:')
+  open_test_database()
+  test_server = await start_test_server()
   on_change = vi.fn<() => void>()
-  const [client_side, server_side] = InMemoryTransport.createLinkedPair()
-  await create_mcp_server(on_change).connect(server_side)
-  client = new Client({ name: 'test', version: '1' })
-  await client.connect(client_side)
+  vi.spyOn(test_server.changes, 'announce_change').mockImplementation(on_change)
 })
 
 afterEach(async () => {
-  await client.close()
-  close_task_database()
+  await test_server.server.close()
+  close_test_database()
 })
 
+// Tools that change tasks tell every page, since no page made the change.
 async function call(name: string, args: Record<string, unknown>): Promise<{ is_error: boolean; text: string; value: any }> {
-  const result = (await client.callTool({ name, arguments: args })) as { isError?: boolean; content: { text: string }[] }
+  const result = (await test_server.mcp('tools/call', { name, arguments: args })) as { isError?: boolean; content: { text: string }[] }
   const text = result.content[0]!.text
   return { is_error: result.isError === true, text, value: result.isError ? null : JSON.parse(text) }
 }

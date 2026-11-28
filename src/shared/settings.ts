@@ -1,15 +1,11 @@
-import type { CertificateClient } from '@x-tech-laboratories/x-libs/certificate_protocol'
-import { backup_naming, type Backup } from '@x-tech-laboratories/x-libs/backups'
-import type { DatePoint, DateRule } from '@x-tech-laboratories/x-libs/date_ranges'
-import type { PairingCode, PeerListening, SyncStatus } from '@x-tech-laboratories/x-libs/sync_protocol'
-import type { PomodoroState } from './pomodoro'
-import type { View } from './tasks'
+import type { DatePoint, DateRule } from '@x-tech-laboratories/x-app/date_ranges'
+import type { SettingSpec } from '@x-tech-laboratories/x-app/settings'
+import type { PomodoroState } from './pomodoro.ts'
+import type { View } from './tasks.ts'
 
 // ============================================================================
 // Settings
 // ============================================================================
-
-export type ThemeChoice = 'system' | 'light' | 'dark'
 
 // The view the app opens on, where 'last' means the one shown when it was closed.
 export type LaunchView = 'last' | 'my_day' | 'upcoming' | 'all' | 'active' | 'completed' | 'reports' | 'worklog' | 'history'
@@ -176,7 +172,6 @@ export const REMINDER_LEAD_MINUTES_RANGE = { min: 0, max: 1440 }
 export const REPORT_DAYS_RANGE = { min: 7, max: 730 }
 
 export interface Settings {
-  theme: ThemeChoice
   launch_view: LaunchView
   confirm_tag_removal: boolean
   confirm_clear_completed: boolean
@@ -216,11 +211,6 @@ export interface Settings {
   pomodoro_rounds: number
   // The Pomodoro running on this device, or null.
   pomodoro: PomodoroState | null
-  // Whether the desktop app starts in the background when the user logs in, and keeps running there once its window has closed.
-  start_at_login: boolean
-  keep_running_in_background: boolean
-  // Whether the desktop app shows an icon in the system tray with the running timers.
-  show_tray_icon: boolean
   // Whether a notification comes when an open task's date and time arrive, and how many minutes ahead.
   remind_due_tasks: boolean
   reminder_lead_minutes: number
@@ -283,25 +273,15 @@ export interface Settings {
   collapse_completed_branches: boolean
   // The sidebar's tag groups and tags folded shut, kept the same way.
   collapsed_sidebar_ids: string[]
-  // When set, an MCP endpoint on this machine lets AI assistants read and change tasks.
-  mcp_enabled: boolean
-  mcp_port: number
   // The cards on the Reports page, top to bottom.
   report_widgets: ReportWidget[]
   // When set, each tracked task's row shows its latest occurrences or rounds as a strip of dots.
   show_streak_strip_on_rows: boolean
   // When set, each task row is tinted with the colour of its first coloured tag.
   tint_rows_by_tag: boolean
-  // When set, a backup is taken once a day, and only the newest of these are kept.
-  auto_backup: boolean
-  auto_backups_to_keep: number
-  // When set, task versions older than this many days are deleted on every device, keeping each task's newest.
-  prune_history: boolean
-  history_days: number
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  theme: 'system',
   launch_view: 'last',
   confirm_tag_removal: true,
   confirm_clear_completed: true,
@@ -327,9 +307,6 @@ export const DEFAULT_SETTINGS: Settings = {
   pomodoro_long_break_minutes: 15,
   pomodoro_rounds: 4,
   pomodoro: null,
-  start_at_login: true,
-  keep_running_in_background: true,
-  show_tray_icon: true,
   remind_due_tasks: true,
   reminder_lead_minutes: 0,
   reminded_until: '',
@@ -395,8 +372,6 @@ export const DEFAULT_SETTINGS: Settings = {
   collapsed_task_ids: [],
   collapse_completed_branches: false,
   collapsed_sidebar_ids: [],
-  mcp_enabled: false,
-  mcp_port: 3917,
   show_streak_strip_on_rows: false,
   tint_rows_by_tag: false,
   report_widgets: [
@@ -405,78 +380,32 @@ export const DEFAULT_SETTINGS: Settings = {
     { id: 'weekly', kind: 'weekly', title: 'Ticks per week', tag_ids: [], days: 84, group_id: '' },
     { id: 'by-area', kind: 'by_tag', title: 'Ticks by area', tag_ids: [], days: 30, group_id: 'area' }
   ],
-  auto_backup: true,
-  auto_backups_to_keep: 14,
-  prune_history: false,
-  history_days: 365
 }
 
-// Settings that belong to one device and never sync: its window layout, its MCP endpoint, its backups, its Pomodoro and how it runs in the background.
+// Settings that belong to one device and never sync: its window layout, its reminders and its Pomodoro.
 export const DEVICE_ONLY_SETTINGS: readonly (keyof Settings)[] = [
-  'sidebar_width', 'detail_width', 'table_column_widths', 'last_view', 'checklist_view', 'collapsed_task_ids', 'collapsed_sidebar_ids',
-  'mcp_enabled', 'mcp_port', 'auto_backup', 'auto_backups_to_keep', 'show_tray_icon', 'reminded_until',
-  'pomodoro', 'start_at_login', 'keep_running_in_background'
+  'sidebar_width', 'detail_width', 'table_column_widths', 'last_view', 'checklist_view', 'collapsed_task_ids', 'collapsed_sidebar_ids', 'reminded_until', 'pomodoro'
 ]
 
-// The ports the MCP endpoint can be set to, leaving out those that need root.
-export const MCP_PORT_RANGE = { min: 1024, max: 65535 }
+// ============================================================================
+// Reading
+// ============================================================================
 
-// How long pruned history can be kept, in days.
-export const HISTORY_DAYS_RANGE = { min: 1, max: 3650 }
-
-// Whether the MCP endpoint is listening, and at which address, or why it could not start.
-export interface McpStatus {
-  state: 'off' | 'running' | 'failed'
-  url: string
-  error: string
+// Every setting from the stored ones, each never saved at its default, with older shapes read as today's.
+export function settings_from(stored: Record<string, unknown>): Settings {
+  const settings: Record<string, unknown> = { ...DEFAULT_SETTINGS }
+  for (const [key, value] of Object.entries(stored)) if (key in DEFAULT_SETTINGS) settings[key] = value
+  // The older on-off date grouping carries over until a grouping is picked.
+  if (stored.group_by_date === true && stored.task_grouping === undefined) settings.task_grouping = 'date'
+  settings.task_durations = (settings.task_durations as Parameters<typeof saved_task_duration>[0][]).map(saved_task_duration)
+  settings.date_ranges = (settings.date_ranges as Parameters<typeof saved_date_range>[0][]).map(saved_date_range)
+  return settings as unknown as Settings
 }
 
-// ============================================================================
-// Backups
-// ============================================================================
+// Each setting as the base app's settings store keeps it; the device's own never sync.
+export const task_setting_specs: Record<string, SettingSpec> = Object.fromEntries(
+  Object.entries(DEFAULT_SETTINGS).map(([key, value]) => [key, { default: value, ...((DEVICE_ONLY_SETTINGS as readonly string[]).includes(key) ? { local: true } : {}) }])
+)
 
-// A saved copy of the database, named by the file it lives in.
-export type DatabaseBackup = Backup
-
-// A backup is named after the UTC time it was taken, such as tasks-2026-06-10T09-30-00Z-auto.db.
-export const task_backup_naming = backup_naming('tasks', '.db')
-
-// ============================================================================
-// Bridge contract
-// ============================================================================
-
-export interface SettingsApi {
-  // Whether the page runs in the desktop app, in a browser served by the web server, or in the Android app.
-  host: 'desktop' | 'web' | 'android'
-  get_settings: () => Promise<Settings>
-  set_setting: <Key extends keyof Settings>(key: Key, value: Settings[Key]) => Promise<void>
-  get_database_path: () => Promise<string>
-  show_database_folder: () => Promise<void>
-  list_backups: () => Promise<DatabaseBackup[]>
-  create_backup: () => Promise<DatabaseBackup>
-  restore_backup: (name: string) => Promise<void>
-  remove_backup: (name: string) => Promise<void>
-  show_backup_folder: () => Promise<void>
-  // Asks where to save a file, such as a timesheet, and saves the text there; false when cancelled or on a phone, which saves no files.
-  save_text_file: (file_name: string, text: string) => Promise<boolean>
-  // How many seconds the computer has had no keyboard or mouse input; zero where the host cannot tell, as in a browser or on a phone.
-  get_idle_seconds: () => Promise<number>
-  // Only on Android, where backups go to a folder picked once in the phone's storage; the name is empty until one is picked.
-  get_backup_folder?: () => Promise<string>
-  choose_backup_folder?: () => Promise<string>
-  get_mcp_status: () => Promise<McpStatus>
-  // This copy's sync with its paired devices; in a browser, the server's own, which only an admin may change.
-  get_sync_status: () => Promise<SyncStatus>
-  create_pairing_code: () => Promise<PairingCode>
-  pair_device: (code: string) => Promise<SyncStatus>
-  remove_device: (device: string) => Promise<SyncStatus>
-  sync_now: () => Promise<SyncStatus>
-  // Only on the desktop: whether paired devices may connect to this computer, and on which port.
-  get_peer_listening?: () => Promise<PeerListening>
-  set_peer_listening?: (on: boolean, port?: number) => Promise<PeerListening>
-  // Server certificates the device trusts, such as a home server's self-signed one; a browser uses its own.
-  certificates?: CertificateClient
-  // Only on the desktop: closes the window and stops the app running in the background too, until it is opened again.
-  quit_completely?: () => Promise<void>
-}
-
+// Keys an older version kept that a settings file may still hold, taken in without a spec of their own.
+export const OLDER_SETTING_KEYS = ['group_by_date', 'prune_history', 'auto_backup', 'auto_backups_to_keep', 'mcp_enabled', 'mcp_port', 'start_at_login', 'keep_running_in_background', 'show_tray_icon']

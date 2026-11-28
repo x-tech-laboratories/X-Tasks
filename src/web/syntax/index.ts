@@ -1,9 +1,9 @@
-import type { SyntaxId } from '@shared/settings'
-import { GTG_SYNTAX } from './gtg'
-import { PLAIN_SYNTAX } from './plain'
-import { TODOIST_SYNTAX } from './todoist'
-import { TRILIUM_SYNTAX } from './trilium'
-import type { Syntax } from './types'
+import type { SyntaxId } from '../../shared/settings.ts'
+import { GTG_SYNTAX } from './gtg.ts'
+import { PLAIN_SYNTAX } from './plain.ts'
+import { TODOIST_SYNTAX } from './todoist.ts'
+import { TRILIUM_SYNTAX } from './trilium.ts'
+import type { Syntax } from './types.ts'
 
 // ============================================================================
 // Syntaxes
@@ -17,5 +17,5 @@ export function syntax_by_id(id: SyntaxId): Syntax {
   return SYNTAXES.find((syntax) => syntax.id === id) ?? PLAIN_SYNTAX
 }
 
-export { query_matches } from './matching'
-export type { QuickAdd, Search, SearchContext, SearchQuery, Syntax, SyntaxContext, SyntaxExample } from './types'
+export { query_matches } from './matching.ts'
+export type { QuickAdd, Search, SearchContext, SearchQuery, Syntax, SyntaxContext, SyntaxExample } from './types.ts'

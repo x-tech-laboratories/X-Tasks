@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 
-import { cx } from '@x-tech-laboratories/x-libs/web/dom'
-import { PageHeading } from '@x-tech-laboratories/x-libs/web/react/layout'
-import type { Task } from '@shared/tasks'
-import type { TaskVersion } from '@shared/versions'
-import { version_summary } from './TaskHistory'
+import { cx } from '@x-tech-laboratories/x-app/web/dom'
+import { PageHeading } from '@x-tech-laboratories/x-app/web/react/layout'
+import type { Task } from '../shared/tasks.ts'
+import type { TaskVersion } from '../shared/versions.ts'
+import { version_summary } from './TaskHistory.tsx'
+import { calls } from './api.ts'
 
 // ============================================================================
 // History page
@@ -23,7 +24,7 @@ interface HistoryPageProps {
 export function HistoryPage({ tasks, on_open_history }: HistoryPageProps) {
   const [versions, set_versions] = useState<TaskVersion[] | null>(null)
 
-  useEffect(() => void window.x_tasks.list_recent_versions(RECENT_LIMIT).then(set_versions), [tasks])
+  useEffect(() => void calls().list_recent_versions(RECENT_LIMIT).then(set_versions), [tasks])
 
   const days = new Map<string, TaskVersion[]>()
   for (const version of versions ?? []) {

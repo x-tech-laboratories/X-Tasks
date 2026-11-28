@@ -1,7 +1,7 @@
-import { Chip } from '@x-tech-laboratories/x-libs/web/react/badges'
+import { Chip } from '@x-tech-laboratories/x-app/web/react/badges'
 
-import type { Tag } from '@shared/tasks'
-import { with_icon } from './views'
+import type { Tag } from '../shared/tasks.ts'
+import { with_icon } from './views.ts'
 
 // ============================================================================
 // Tag chip

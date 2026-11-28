@@ -1,16 +1,16 @@
 import type { CSSProperties } from 'react'
 
-import type { TaskDateField } from '@shared/settings'
-import { cx } from '@x-tech-laboratories/x-libs/web/dom'
-import { is_overdue, relative_day_label } from '@x-tech-laboratories/x-libs/dates'
-import { Board, type BoardColumn as WidgetColumn } from '@x-tech-laboratories/x-libs/web/react/board'
-import { task_date_of } from '@shared/schedule'
-import type { Tag, TagGroup, Task } from '@shared/tasks'
-import { group_by_date, type ShownRange } from './dates'
-import { heading_ids, heading_tags } from './grouping'
-import { TagChip } from './TagChip'
-import { click_task, open_task_menu, type TaskActions } from './TaskItem'
-import { tag_color_style, tag_path, with_icon, type TaskNode } from './views'
+import type { TaskDateField } from '../shared/settings.ts'
+import { cx } from '@x-tech-laboratories/x-app/web/dom'
+import { is_overdue, relative_day_label } from '@x-tech-laboratories/x-app/dates'
+import { Board, type BoardColumn as WidgetColumn } from '@x-tech-laboratories/x-app/web/react/board'
+import { task_date_of } from '../shared/schedule.ts'
+import type { Tag, TagGroup, Task } from '../shared/tasks.ts'
+import { group_by_date, type ShownRange } from './dates.ts'
+import { heading_ids, heading_tags } from './grouping.ts'
+import { TagChip } from './TagChip.tsx'
+import { click_task, open_task_menu, type TaskActions } from './TaskItem.tsx'
+import { tag_color_style, tag_path, with_icon, type TaskNode } from './views.ts'
 
 // ============================================================================
 // Columns

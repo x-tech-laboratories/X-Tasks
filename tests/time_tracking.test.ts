@@ -1,11 +1,10 @@
-import { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import {
-  add_task, attach_task_database, close_task_database, list_task_versions, list_tasks, list_time_entries, remove_task, remove_time_entry, set_setting, set_task_estimate, start_timer, stop_timer
-} from '../src/shared/task_database'
-import { break_message, entry_seconds, estimate_left_seconds, FRESH_BREAK_COUNT, step_break_reminder, work_stretch_start, parse_estimate, running_entries, seconds_by_day, short_time_label, stopped_entries, time_spent_label, total_seconds, type TimeEntry } from '../src/shared/time_tracking'
-import { make_task } from './fixtures'
+import { open_test_database, close_test_database, store } from './store.ts'
+
+const { add_task, list_task_versions, list_tasks, list_time_entries, remove_task, remove_time_entry, set_task_estimate, start_timer, stop_timer } = store
+import { break_message, entry_seconds, estimate_left_seconds, FRESH_BREAK_COUNT, step_break_reminder, work_stretch_start, parse_estimate, running_entries, seconds_by_day, short_time_label, stopped_entries, time_spent_label, total_seconds, type TimeEntry } from '../src/shared/time_tracking.ts'
+import { make_task } from './fixtures.ts'
 
 // ============================================================================
 // Helpers
@@ -167,8 +166,8 @@ describe('estimates', () => {
 // ============================================================================
 
 describe('timer queries', () => {
-  beforeEach(() => attach_task_database(new DatabaseSync(':memory:'), ':memory:'))
-  afterEach(() => close_task_database())
+  beforeEach(() => open_test_database())
+  afterEach(() => close_test_database())
 
   it('stops the running timer when another starts', () => {
     const first = add_task('Write report', null, [], null)
@@ -184,7 +183,7 @@ describe('timer queries', () => {
   })
 
   it('leaves the other timers running when several are allowed, and stops one alone', () => {
-    set_setting('allow_several_timers', true)
+    store.save_setting('allow_several_timers', true)
     const first = add_task('Write report', null, [], null)
     const second = add_task('Answer email', null, [], null)
 

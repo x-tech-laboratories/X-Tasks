@@ -1,7 +1,7 @@
-import { all_of, any_of, empty_quick_add, finished_quick_add, none_of, tag_query, text_query, with_date, with_problem, with_tag_named } from './building'
-import { add_days, day_of, read_task_date, today_of, VALUE_DATE_OPTIONS } from './dates'
-import { read_repeat_value } from './repeats'
-import type { QuickAdd, SearchQuery, Syntax, SyntaxContext } from './types'
+import { all_of, any_of, empty_quick_add, finished_quick_add, none_of, tag_query, text_query, with_date, with_problem, with_tag_named } from './building.ts'
+import { add_days, day_of, read_task_date, today_of, VALUE_DATE_OPTIONS } from './dates.ts'
+import { read_repeat_value } from './repeats.ts'
+import type { QuickAdd, SearchQuery, Syntax, SyntaxContext } from './types.ts'
 
 // ============================================================================
 // Values

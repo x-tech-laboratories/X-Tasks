@@ -1,14 +1,14 @@
 import { useState, type FormEvent } from 'react'
 
-import { ColorPicker, TreePicker } from '@x-tech-laboratories/x-libs/web/react/controls'
-import { Dialog } from '@x-tech-laboratories/x-libs/web/react/dialog'
-import { EmojiField } from '@x-tech-laboratories/x-libs/web/react/emoji_picker'
+import { ColorPicker, TreePicker } from '@x-tech-laboratories/x-app/web/react/controls'
+import { Dialog } from '@x-tech-laboratories/x-app/web/react/dialog'
+import { EmojiField } from '@x-tech-laboratories/x-app/web/react/emoji_picker'
 
-import { EMPTY_RULE, type DueCondition, type LinkDirection, type LinkTarget, type RuleCondition, type StartCondition, type Tag, type TagGroup, type TagHolder, type TagRule, type Task } from '@shared/tasks'
-import type { TaskRelationship } from '@shared/settings'
-import { CONDITION_CHOICES, default_condition, rule_matches, TAG_HOLDER_CHOICES, type ConditionKind } from './rules'
-import { subtree_ids } from '@x-tech-laboratories/x-libs/web/tree'
-import { chain_tag_ids_of, tag_path } from './views'
+import { EMPTY_RULE, type DueCondition, type LinkDirection, type LinkTarget, type RuleCondition, type StartCondition, type Tag, type TagGroup, type TagHolder, type TagRule, type Task } from '../shared/tasks.ts'
+import type { TaskRelationship } from '../shared/settings.ts'
+import { CONDITION_CHOICES, default_condition, rule_matches, TAG_HOLDER_CHOICES, type ConditionKind } from './rules.ts'
+import { subtree_ids } from '@x-tech-laboratories/x-app/web/tree'
+import { chain_tag_ids_of, tag_path } from './views.ts'
 
 // ============================================================================
 // Choices

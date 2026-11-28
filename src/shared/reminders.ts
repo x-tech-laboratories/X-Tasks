@@ -1,8 +1,8 @@
-import { has_time, parse_local } from '@x-tech-laboratories/x-libs/dates'
+import { has_time, parse_local } from '@x-tech-laboratories/x-app/dates'
 
-import { task_date_of } from './schedule'
-import type { TaskDateField } from './settings'
-import type { Task } from './tasks'
+import { task_date_of } from './schedule.ts'
+import type { TaskDateField } from './settings.ts'
+import type { Task } from './tasks.ts'
 
 // ============================================================================
 // Due reminders

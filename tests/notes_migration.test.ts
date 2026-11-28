@@ -4,8 +4,10 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 
-import { open_task_database } from '../src/daemon/node_task_database'
-import { add_task, close_task_database, list_tasks, set_task_notes, wrap_notes_in_code_blocks } from '../src/shared/task_database'
+import { wrap_notes_in_code_blocks } from '../src/shared/task_database.ts'
+import { open_test_database, close_test_database, store } from './store.ts'
+
+const { add_task, list_tasks, set_task_notes } = store
 
 // ============================================================================
 // Setup
@@ -20,25 +22,25 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  close_task_database()
+  close_test_database()
   rmSync(folder, { recursive: true, force: true })
 })
 
 // Writes notes the way the build before Markdown notes kept them, then runs the upgrade that wraps them.
 function upgrade_with_plain_notes(notes: string[]): string[] {
-  open_task_database(path)
+  open_test_database(new DatabaseSync(path))
   const ids = notes.map((note, index) => {
     const task = add_task(`Task ${index}`, null, [], null)
     set_task_notes(task.id, note)
     return task.id
   })
-  close_task_database()
+  close_test_database()
 
   const raw = new DatabaseSync(path)
   wrap_notes_in_code_blocks(raw)
   raw.close()
 
-  open_task_database(path)
+  open_test_database(new DatabaseSync(path))
   const by_id = new Map(list_tasks().map((task) => [task.id, task.notes]))
   return ids.map((id) => by_id.get(id)!)
 }

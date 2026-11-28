@@ -1,4 +1,4 @@
-import type { HistoryMark } from '@shared/streaks'
+import type { HistoryMark } from '../shared/streaks.ts'
 
 // ============================================================================
 // Streak strip

@@ -1,5 +1,5 @@
-import type { SyntaxId, TaskDateField } from '@shared/settings'
-import type { RuleCondition, Tag, TagGroup, Task } from '@shared/tasks'
+import type { SyntaxId, TaskDateField } from '../../shared/settings.ts'
+import type { RuleCondition, Tag, TagGroup, Task } from '../../shared/tasks.ts'
 
 // ============================================================================
 // Context

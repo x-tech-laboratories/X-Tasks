@@ -1,10 +1,10 @@
 import { useState } from 'react'
 
-import { Dialog } from '@x-tech-laboratories/x-libs/web/react/dialog'
-import type { RescheduleOption, TaskDateField } from '@shared/settings'
-import type { Task, TaskSchedule } from '@shared/tasks'
-import { format_local, parse_local, relative_day_label } from '@x-tech-laboratories/x-libs/dates'
-import { next_schedule, reschedule_day, rescheduled } from '@shared/schedule'
+import { Dialog } from '@x-tech-laboratories/x-app/web/react/dialog'
+import type { RescheduleOption, TaskDateField } from '../shared/settings.ts'
+import type { Task, TaskSchedule } from '../shared/tasks.ts'
+import { format_local, parse_local, relative_day_label } from '@x-tech-laboratories/x-app/dates'
+import { next_schedule, reschedule_day, rescheduled } from '../shared/schedule.ts'
 
 // ============================================================================
 // Reschedule popup
