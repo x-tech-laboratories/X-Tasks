@@ -39,7 +39,7 @@ import { AwayDialog, PomodoroChip, TimerBar } from './TimeTracking.tsx'
 import { FocusView } from './FocusView.tsx'
 import { ChecklistPage } from './ChecklistPage.tsx'
 import { pomodoro_ended_message, pomodoro_seconds, type PomodoroState } from '../shared/pomodoro.ts'
-import { FRESH_IDLE_WATCH, step_idle_watch, type AwaySpan } from './idle.ts'
+import { fresh_idle_watch, step_idle_watch, type AwaySpan } from '@x-tech-laboratories/x-app/idle_watch'
 import { coming_repeats, group_by_date, is_within_ranges, range_of, shown_ranges } from './dates.ts'
 import { group_by_tag, grouping_choices, grouping_level, grouping_tag_group, grouping_without_level, saved_grouping, tag_grouping, tag_levels, view_key, view_of_key, with_view_grouping } from './grouping.ts'
 import { format_local, parse_local } from '@x-tech-laboratories/x-app/dates'
@@ -198,12 +198,12 @@ export function use_tasks_chrome(parts: readonly string[]): AppChrome {
 
 
   // While a timer runs, notices time away from the computer, and on coming back asks what to do with it; a phone never asks, as timing away from it is usual.
-  const idle_watch = useRef(FRESH_IDLE_WATCH)
+  const idle_watch = useRef(fresh_idle_watch)
   const [away, set_away] = useState<AwaySpan | null>(null)
   const idle_minutes = settings?.idle_prompt_minutes ?? 0
   const watches_idle = running_timers.length > 0 && idle_minutes > 0 && page().host !== 'android'
   useEffect(() => {
-    idle_watch.current = FRESH_IDLE_WATCH
+    idle_watch.current = fresh_idle_watch
     if (!watches_idle) return
     const look = async (): Promise<void> => {
       const step = step_idle_watch(idle_watch.current, Date.now(), await idle_seconds(), idle_minutes * 60, IDLE_POLL_MS)
