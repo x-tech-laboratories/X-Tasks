@@ -67,6 +67,8 @@ releases before 1.1.0 were `v1.0.<build>`, up to `v1.0.167`.
 
 ### Changed
 
+- The database file shrinks on disk too: on X-App 0.120.0 it is vacuumed when it opens, after a restore and
+  once a day whenever a tenth of it is empty space
 - The database is much smaller: on X-App 0.119.0 each task version keeps one sync record rather than one per field,
   and a duplicate index on the history goes, so a list of 1,500 tasks takes 47,000 sync records instead of 84,000
 - A change made in another program or on another device fetches again only the lists it touched, such as the time
