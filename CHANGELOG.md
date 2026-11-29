@@ -67,6 +67,13 @@ releases before 1.1.0 were `v1.0.<build>`, up to `v1.0.167`.
 
 ### Changed
 
+- The database is much smaller: on X-App 0.119.0 each task version keeps one sync record rather than one per field,
+  and a duplicate index on the history goes, so a list of 1,500 tasks takes 47,000 sync records instead of 84,000
+- A change made in another program or on another device fetches again only the lists it touched, such as the time
+  entries, rather than every task, tag and list
+- Views and search filter faster: a task's parents are found through an index rather than by scanning every task,
+  and a view's tasks are worked out again only when the tasks, the view or its settings change
+- The calendar and the Gantt chart load their libraries only when one is first shown, so the app starts sooner
 - The task details pane is X-Libs' Shell side pane: it looks and resizes as before, with its width still a synced
   setting; on phones its checkbox and title sit at the top of the pane rather than in the top bar, and closing it
   puts focus back where it was

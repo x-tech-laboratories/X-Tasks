@@ -1,4 +1,5 @@
 import { item_link, parse_item_link } from '@x-tech-laboratories/x-app/items'
+import { with_ancestors } from '@x-tech-laboratories/x-app/web/tree'
 
 import type { TaskRelationship } from './settings.ts'
 import type { TimeEntry } from './time_tracking.ts'
@@ -222,16 +223,7 @@ export function can_link(task_id: string, other_id: string, relationship: TaskRe
 
 // The task followed by its parent, its parent's parent and so on up to the top.
 export function task_and_ancestors(task: Task, all_tasks: Task[]): Task[] {
-  const chain = [task]
-  let parent = all_tasks.find((each) => each.id === task.parent_id)
-
-  while (parent && !chain.includes(parent)) {
-    chain.push(parent)
-    const parent_id = parent.parent_id
-    parent = all_tasks.find((each) => each.id === parent_id)
-  }
-
-  return chain
+  return with_ancestors(task, all_tasks)
 }
 
 // ============================================================================

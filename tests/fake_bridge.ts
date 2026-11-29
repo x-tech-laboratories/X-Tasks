@@ -8,6 +8,7 @@ import type { Tag, TagGroup, Task } from '../src/shared/tasks.ts'
 import type { TimeEntry } from '../src/shared/time_tracking.ts'
 import { advance_pomodoro, pomodoro_in_phase, type PomodoroState } from '../src/shared/pomodoro.ts'
 import { make_task } from './fixtures.ts'
+import type { DataChange } from '@x-tech-laboratories/x-app/app/protocol'
 
 // ============================================================================
 // Fake bridge
@@ -75,13 +76,22 @@ export function install_fake_bridge(data: { tasks?: Task[]; tags?: Tag[]; tag_gr
   }
   const desktop = { get_desktop_settings: vi.fn(async () => ({ show_tray_icon: true, keep_running_in_background: true, start_at_login: true })), set_desktop_setting: vi.fn(async () => undefined), quit_completely: vi.fn(async () => undefined), get_idle_seconds: settings_api.get_idle_seconds, save_text_file: settings_api.save_text_file, set_window_theme: vi.fn(async () => undefined), get_data_paths: vi.fn(async () => ({ database: '/tmp/tasks.db', backups: '/tmp/backups' })), show_data_path: vi.fn(async () => undefined) }
 
+  // A change another program or device made, as the base app's hosts announce it.
+  const change_listeners = new Set<(change: DataChange | null) => void>()
+  const change_elsewhere = (change: DataChange | null): void => {
+    for (const listener of change_listeners) listener(change)
+  }
+
   set_page_api({
     host: settings_api.host,
     calls: { ...tasks_api, get_settings: settings_api.get_settings, set_setting: settings_api.set_setting } as never,
     device: null,
     backups: null,
     ...(settings_api.host === 'desktop' ? { desktop: desktop as never } : {}),
-    on_change: () => () => undefined
+    on_change: (listener) => {
+      change_listeners.add(listener)
+      return () => void change_listeners.delete(listener)
+    }
   })
-  return { tasks_api, settings_api, settings }
+  return { tasks_api, settings_api, settings, change_elsewhere }
 }

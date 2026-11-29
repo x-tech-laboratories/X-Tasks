@@ -5,17 +5,12 @@ import { useEffect, useRef } from 'react'
 import type { GanttScale } from '../shared/settings.ts'
 import { days_between, parse_local } from '@x-tech-laboratories/x-app/dates'
 import type { Task, TaskSchedule } from '../shared/tasks.ts'
+import { GANTT_SCALE_CHOICES } from './gantt_scales.ts'
 import { day_span_schedule, shifted_schedule, task_span } from './timeline.ts'
 
 // ============================================================================
 // Gantt view
 // ============================================================================
-
-export const GANTT_SCALE_CHOICES: { value: GanttScale; label: string; mode: string }[] = [
-  { value: 'day', label: 'Days', mode: 'Day' },
-  { value: 'week', label: 'Weeks', mode: 'Week' },
-  { value: 'month', label: 'Months', mode: 'Month' }
-]
 
 function mode_of(scale: GanttScale): string {
   return GANTT_SCALE_CHOICES.find((choice) => choice.value === scale)!.mode
