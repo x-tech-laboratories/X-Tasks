@@ -21,7 +21,7 @@ jobs:
         with:
           targets: ./nix#default ./nix#desktop
 
-  # Every push to main builds the Android package once the tests pass, signed with the key x-app-android-key made.
+  # Every push to main builds the Android package once the tests pass, signed with the organization's release key.
   android:
     needs: ci
     if: github.event_name == 'push'
