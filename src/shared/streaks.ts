@@ -1,6 +1,7 @@
 import { next_occurrence } from '@x-tech-laboratories/x-app/recurrence'
 
 import { format_local, has_time, parse_local } from '@x-tech-laboratories/x-app/dates'
+import { with_ancestors } from '@x-tech-laboratories/x-app/web/tree'
 import { recurrence_anchor, rule_format } from './schedule.ts'
 import type { Completion, CompletionLogChange, Task } from './tasks.ts'
 
@@ -145,15 +146,7 @@ export function record_since(history: HistoryMark[], since: Date): RoutineRecord
 
 // The closest task above this one that repeats, which a subtask without a rule of its own is measured against.
 export function repeating_ancestor_of(task: Task, tasks: Task[]): Task | null {
-  const seen = new Set([task.id])
-  let parent = tasks.find((each) => each.id === task.parent_id)
-  while (parent && !seen.has(parent.id)) {
-    if (parent.recurrence) return parent
-    seen.add(parent.id)
-    const parent_id = parent.parent_id
-    parent = tasks.find((each) => each.id === parent_id)
-  }
-  return null
+  return with_ancestors(task, tasks).slice(1).find((each) => each.recurrence !== '') ?? null
 }
 
 // Each tick of the ancestor since the subtask was added closes one round, done when the subtask was ticked since the ancestor's tick before.

@@ -3,7 +3,7 @@ import { task_and_ancestors, type Tag, type TagGroup, type Task, type View } fro
 import { has_time } from '@x-tech-laboratories/x-app/dates'
 import { task_date_of } from '../shared/schedule.ts'
 import { rule_matches } from './rules.ts'
-import { nest, path_names, subtree_ids, type TreeNode } from '@x-tech-laboratories/x-app/web/tree'
+import { item_by_id, nest, path_names, subtree_ids, type TreeNode } from '@x-tech-laboratories/x-app/web/tree'
 
 export type { View }
 
@@ -74,7 +74,7 @@ export function task_is_in_view(
 
 // A plain tag is held by the task or a task above it; a rule tag is held whenever its rule matches.
 export function task_has_tag(task: Task, tag_id: string, all_tasks: Task[], chain_tag_ids: Set<string>, tags: Tag[]): boolean {
-  const rule = tags.find((tag) => tag.id === tag_id)?.rule
+  const rule = item_by_id(tags, tag_id)?.rule
   return rule ? rule_matches(rule, task, all_tasks, chain_tag_ids, tags) : chain_tag_ids.has(tag_id)
 }
 

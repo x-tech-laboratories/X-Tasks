@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 
 import { cx } from '@x-tech-laboratories/x-app/web/dom'
 import { SearchBox, Segmented } from '@x-tech-laboratories/x-app/web/react/controls'
@@ -18,12 +18,11 @@ import { calls, idle_seconds, load_settings, page, save_setting } from './api.ts
 import { tasks_state } from './tasks_state.ts'
 import { BACK_EVENT } from './back_navigation.ts'
 import { BoardView, DONE_COLUMN, NO_TAG_COLUMN, OPEN_COLUMN, date_columns, status_columns, tag_columns } from './BoardView.tsx'
-import { CalendarView } from './CalendarView.tsx'
 import { HistoryPage } from './HistoryPage.tsx'
 import { ReportsPage } from './ReportsPage.tsx'
 import { ReschedulePopup } from './ReschedulePopup.tsx'
 import { FilterDialog } from './FilterDialog.tsx'
-import { GANTT_SCALE_CHOICES, GanttView } from './GanttView.tsx'
+import { GANTT_SCALE_CHOICES } from './gantt_scales.ts'
 import { TASK_LAYOUT_CHOICES, is_same_layout, saved_layout, with_view_layout } from './layouts.ts'
 import { AddTaskRow, SyntaxPreview } from './SyntaxHelp.tsx'
 import { query_matches, syntax_by_id, type SyntaxContext } from './syntax/index.ts'
@@ -52,6 +51,10 @@ import { by_position, children_of, in_tree_order, move_for_drop, moves_for_drop,
 import {
   CHECKLIST_VIEW_KINDS, chain_tag_ids_of, checklist_view, comes_due_between, falls_after_today, is_due_by, is_in_my_day, launch_view, my_day_for_new_task, my_day_since, nest_tasks, rule_tags_of, tag_ids_for_new_task, tag_path, task_is_in_view, view_from_address, view_title, view_with_tag_toggled, view_without_tags, type TaskNode, type View
 } from './views.ts'
+
+// The calendar and the Gantt chart bring large libraries, so they load only once one is shown.
+const CalendarView = lazy(async () => ({ default: (await import('./CalendarView.tsx')).CalendarView }))
+const GanttView = lazy(async () => ({ default: (await import('./GanttView.tsx')).GanttView }))
 
 // ============================================================================
 // Choices
@@ -156,16 +159,17 @@ export function use_tasks_chrome(parts: readonly string[]): AppChrome {
     })
   }, [])
 
-  // Fetches everything again when another program changes the database, so its edits show without a restart.
+  // Fetches again the lists whose tables another program or device changed, or all of them when it cannot tell which.
   useEffect(
     () =>
-      page().on_change(() => {
-        void calls().list_tasks().then((loaded_tasks) => set_tasks(without_pending(loaded_tasks)))
-        void calls().list_completions().then(set_completions)
-        void calls().list_time_entries().then(set_time_entries)
-        void calls().get_pomodoro().then(set_pomodoro)
-        void calls().list_tag_groups().then(set_tag_groups)
-        void calls().list_tags().then(set_tags)
+      page().on_change((change) => {
+        const touched = (...tables: string[]): boolean => change === null || tables.some((table) => change.tables.includes(table))
+        if (touched('tasks', 'task_tags', 'task_dependencies')) void calls().list_tasks().then((loaded_tasks) => set_tasks(without_pending(loaded_tasks)))
+        if (touched('task_completions')) void calls().list_completions().then(set_completions)
+        if (touched('time_entries')) void calls().list_time_entries().then(set_time_entries)
+        if (touched('settings')) void calls().get_pomodoro().then(set_pomodoro)
+        if (touched('tag_groups')) void calls().list_tag_groups().then(set_tag_groups)
+        if (touched('tags')) void calls().list_tags().then(set_tags)
       }),
     []
   )
@@ -879,6 +883,16 @@ export function use_tasks_chrome(parts: readonly string[]): AppChrome {
     if (multibar_submits) submit_multibar.current()
   }, [multibar_submits])
 
+  // The view's tasks are worked out again only when the tasks, the view or a setting that picks them changes, not on every keystroke.
+  const tag_match = settings?.tag_match
+  const tag_scope = settings?.tag_scope
+  const view_date_field = settings?.task_date_field
+  const view_since = settings ? my_day_since(settings, today) : ''
+  const memo_view_tasks = useMemo(
+    () => tasks.filter((task) => task_is_in_view(task, selected_view, tasks, tags, view_since, tag_match, tag_scope, view_date_field)),
+    [tasks, selected_view, tags, view_since, tag_match, tag_scope, view_date_field]
+  )
+
   // Nothing is drawn until the settings arrive, so the launch view never flashes past; Settings shows meanwhile.
   if (!settings) return { around: (view) => (is_settings_open ? view : null) }
 
@@ -899,7 +913,7 @@ export function use_tasks_chrome(parts: readonly string[]): AppChrome {
   const search = is_searching ? syntax_by_id(settings.search_syntax).parse_search(multibar_text, typing_context) : null
   const typed_task = is_searching && selected_view.kind !== 'completed' ? syntax_by_id(settings.quick_add_syntax).parse_quick_add(multibar_text, typing_context) : null
   const search_context = { all_tasks: tasks, tags, date_field: settings.task_date_field, now: typing_context.now }
-  const view_tasks = tasks.filter((task) => task_is_in_view(task, selected_view, tasks, tags, shown_since, settings.tag_match, settings.tag_scope, settings.task_date_field))
+  const view_tasks = memo_view_tasks
   const searched_tasks = settings.search_scope === 'all' ? tasks : view_tasks
   const visible_tasks = search ? searched_tasks.filter((task) => query_matches(search.query, task, search_context)) : view_tasks
   const remaining_count = visible_tasks.filter((task) => !task.is_done).length
@@ -1460,31 +1474,35 @@ export function use_tasks_chrome(parts: readonly string[]): AppChrome {
         />
       )}
       {layout === 'calendar' && (
-        <CalendarView
-          tasks={shown_tasks}
-          tags_of={task_tags_of}
-          date_field={settings.task_date_field}
-          now={now}
-          span={view_layout.calendar_span}
-          slot_minutes={settings.calendar_slot_minutes}
-          slot_label_minutes={settings.calendar_slot_label_minutes}
-          selected_task_id={selected_task_id}
-          on_change_span={(calendar_span) => pick_layout({ calendar_span })}
-          on_select={task_actions.on_select}
-          on_set_schedule={set_task_schedule}
-        />
+        <Suspense fallback={null}>
+          <CalendarView
+            tasks={shown_tasks}
+            tags_of={task_tags_of}
+            date_field={settings.task_date_field}
+            now={now}
+            span={view_layout.calendar_span}
+            slot_minutes={settings.calendar_slot_minutes}
+            slot_label_minutes={settings.calendar_slot_label_minutes}
+            selected_task_id={selected_task_id}
+            on_change_span={(calendar_span) => pick_layout({ calendar_span })}
+            on_select={task_actions.on_select}
+            on_set_schedule={set_task_schedule}
+          />
+        </Suspense>
       )}
       {layout === 'gantt' && visible_tasks.length > 0 && (
-        <GanttView
-          rows={shown_rows}
-          tasks={tasks}
-          waits_on={waits_on}
-          scale={view_layout.gantt_scale}
-          selected_task_id={selected_task_id}
-          on_change_scale={(gantt_scale) => pick_layout({ gantt_scale })}
-          on_select={task_actions.on_select}
-          on_set_schedule={set_task_schedule}
-        />
+        <Suspense fallback={null}>
+          <GanttView
+            rows={shown_rows}
+            tasks={tasks}
+            waits_on={waits_on}
+            scale={view_layout.gantt_scale}
+            selected_task_id={selected_task_id}
+            on_change_scale={(gantt_scale) => pick_layout({ gantt_scale })}
+            on_select={task_actions.on_select}
+            on_set_schedule={set_task_schedule}
+          />
+        </Suspense>
       )}
 
       {layout === 'table' && visible_tasks.length > 0 && (

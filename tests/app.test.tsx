@@ -49,6 +49,27 @@ async function show_app(settings: Parameters<typeof install_fake_bridge>[0]['set
 // Frame
 // ============================================================================
 
+describe('changes made elsewhere', () => {
+  test('fetch only the lists whose tables changed, and every list when the change cannot say', async () => {
+    const bridge = await show_app()
+    const lists = [bridge.tasks_api.list_tasks, bridge.tasks_api.list_completions, bridge.tasks_api.list_time_entries, bridge.tasks_api.list_tags]
+    for (const list of lists) list.mockClear()
+
+    await act(async () => bridge.change_elsewhere({ tables: ['time_entries'] }))
+    expect(bridge.tasks_api.list_time_entries).toHaveBeenCalledTimes(1)
+    expect(bridge.tasks_api.list_tasks).not.toHaveBeenCalled()
+    expect(bridge.tasks_api.list_tags).not.toHaveBeenCalled()
+
+    await act(async () => bridge.change_elsewhere({ tables: ['task_tags'] }))
+    expect(bridge.tasks_api.list_tasks).toHaveBeenCalledTimes(1)
+
+    await act(async () => bridge.change_elsewhere(null))
+    expect(bridge.tasks_api.list_tasks).toHaveBeenCalledTimes(2)
+    expect(bridge.tasks_api.list_completions).toHaveBeenCalledTimes(1)
+    expect(bridge.tasks_api.list_tags).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('the frame', () => {
   test('lists the views with their counts and the tags under their group', async () => {
     await show_app()

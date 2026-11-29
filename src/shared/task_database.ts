@@ -330,10 +330,17 @@ export function list_tasks(database: SqlDatabase): Task[] {
   }[]
 
   const tag_ids_by_task = new Map<string, string[]>()
-  for (const link of links) tag_ids_by_task.set(link.task_id, [...(tag_ids_by_task.get(link.task_id) ?? []), link.tag_id])
+  for (const link of links) {
+    const tag_ids = tag_ids_by_task.get(link.task_id)
+    if (tag_ids) tag_ids.push(link.tag_id)
+    else tag_ids_by_task.set(link.task_id, [link.tag_id])
+  }
   const links_by_task = new Map<string, TaskLink[]>()
   for (const link of task_links) {
-    links_by_task.set(link.task_id, [...(links_by_task.get(link.task_id) ?? []), { other_id: link.depends_on_id, relationship_id: link.relationship_id }])
+    const task_link: TaskLink = { other_id: link.depends_on_id, relationship_id: link.relationship_id }
+    const kept_links = links_by_task.get(link.task_id)
+    if (kept_links) kept_links.push(task_link)
+    else links_by_task.set(link.task_id, [task_link])
   }
 
   return rows.map((row) => row_to_task(row, tag_ids_by_task.get(row.id) ?? [], links_by_task.get(row.id) ?? []))
@@ -364,7 +371,8 @@ export function add_task(database: SqlDatabase, title: string, parent_id: string
     database
       .prepare('INSERT INTO tasks (id, title, is_done, my_day_on, created_at, parent_id, position) VALUES (?, ?, 0, ?, ?, ?, ?)')
       .run(task.id, task.title, task.my_day_on, task.created_at, task.parent_id, task.position)
-    for (const tag_id of tag_ids) database.prepare('INSERT INTO task_tags (task_id, tag_id) VALUES (?, ?)').run(task.id, tag_id)
+    const add_tag = database.prepare('INSERT INTO task_tags (task_id, tag_id) VALUES (?, ?)')
+    for (const tag_id of tag_ids) add_tag.run(task.id, tag_id)
   })
 
   return task
