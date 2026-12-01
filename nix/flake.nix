@@ -19,20 +19,13 @@
     flake-utils.lib.eachSystem [ "x86_64-linux" "aarch64-linux" ] (system:
       let
         pkgs = import nixpkgs { inherit system; };
-        desktop = x-app.lib.desktop_package pkgs app;
       in
       {
         packages.default = x-app.lib.package pkgs app;
-        packages.desktop = desktop;
+        packages.desktop = x-app.lib.desktop_package pkgs app;
 
         # The desktop app run on the system WebKit by X-WebView, for Linux phones such as the PinePhone that Chromium cannot draw on.
-        packages.webview = x-webview.lib.${system}.wrap_app {
-          name = "x-tasks";
-          app = "${desktop}/lib/x-tasks-desktop";
-          share = desktop;
-          environment.X_TASKS_LAUNCHER = "x-tasks";
-          path = [ pkgs.libnotify pkgs.xdg-utils ];
-        };
+        packages.webview = x-app.lib.webview_package x-webview pkgs app;
 
         devShells.default = x-app.lib.shell pkgs app;
         devShells.android = x-app.lib.android_shell nixpkgs system;
