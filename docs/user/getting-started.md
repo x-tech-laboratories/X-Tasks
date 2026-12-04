@@ -72,6 +72,28 @@ the grip on its left onto another: the top or bottom edge puts it above or below
 
 A new row left empty is dropped.
 
+## Glass view
+
+`?glass` opens X-Tasks for a head-worn display such as Google Glass: one task at a time on a black 16:9 card, which
+the display's prism shows as clear. It fits any window, so it can be tried on a desktop with the keys below, or with a
+mouse or touchscreen by dragging.
+
+The first card is the home card: the clock, the task being timed or the one due next, and how many are due today or
+overdue. Each card after it is one open task of the list, dated tasks soonest first, with its date, subtasks done and
+its tag. A tap opens the task's actions: **Done**, **Start timer** or **Stop timer**, **Tomorrow**, **Subtasks** and
+**Notes**. Done waits three seconds with a bar running down, and a tap in that time takes it back. A running timer or
+Pomodoro shows along the bottom of every card, and a reminder that falls due puts its task's card in front.
+
+| Gesture                | Key                       | Does                                                        |
+| ---------------------- | ------------------------- | ----------------------------------------------------------- |
+| Swipe forward or back  | **Right** / **Left**      | The next or previous card, action, subtask or page of notes |
+| Tap                    | **Enter** / **Space**     | Opens the actions, or runs the one shown                    |
+| Swipe down             | **Down** / **Escape**     | Back one step; from a task card, to the home card          |
+| Two-finger swipe       | **Page Down** / **Page Up** | The next or previous list: My Day, Upcoming, Active       |
+| Look up                | **Home** / **Up**         | Back to the home card                                      |
+
+After a minute without input the view goes back to the home card, so a display that wakes opens on it.
+
 ## Android
 
 Download the [latest APK](https://github.com/x-tech-laboratories/X-Tasks/releases/latest/download/x-tasks.apk) and

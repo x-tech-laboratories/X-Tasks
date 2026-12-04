@@ -63,3 +63,24 @@ Each syntax in `src/web/syntax/` turns typed text into a new task's title, tags,
 one query that every syntax matches the same way (`matching.ts`). They share one reader for dates (`dates.ts`) and
 repeats (`repeats.ts`). To add a syntax, implement the interface in `types.ts`, register it in `index.ts`, add its id
 to `SyntaxId` in `src/shared/settings.ts`, and give it help examples, which the Syntax help dialog and Settings show.
+
+## Head-worn displays
+
+The Glass view at `?glass` (`src/web/GlassView.tsx`, with its rules in `src/web/glass_deck.ts`) takes all of its input
+as keys, or as pointer drags where there is a touchscreen, so a device needs no code in X-Tasks to drive it. On Google
+Glass running NixOS the page runs in the desktop app on X-WebView or Electron, and the system has to supply the parts
+below.
+
+| Needs                     | From the hardware                                               | Given to the page as                                    |
+| :------------------------ | :-------------------------------------------------------------- | :------------------------------------------------------ |
+| Touchpad gestures         | The touchpad's evdev device, read by a gesture mapper that writes keys through `/dev/uinput` | Right and Left for a swipe forward and back, Enter for a tap, Down for a swipe down, Page Down and Page Up for a two-finger swipe |
+| Looking up                | The IMU through IIO, read for a head tilt past a set angle      | Home, after waking the display                         |
+| Display on and off        | The panel's backlight and DRM power, through the compositor     | Nothing: the page goes back to the home card after a minute idle, so a woken display opens on it |
+| Waking for a reminder     | The daemon's notification for a due task, which turns the display on | The page puts the task's card in front by itself, once the display is on |
+| Opening on the Glass view | A kiosk launch of the desktop app, full screen at 640×360       | The page at `?glass`, which X-App's desktop window has no option for yet |
+| Camera button (optional)  | Its GPIO key                                                   | Enter, as a second tap                                  |
+
+Later, a microphone would let a task be added by voice, and a speaker would chime with a reminder; the view has no
+need of either yet. Pure black, which the prism draws as clear, is the view's own `--glass-ground`, since Halon's
+darkest surface is not quite black.
+

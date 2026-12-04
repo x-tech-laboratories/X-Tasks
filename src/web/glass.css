@@ -1,0 +1,231 @@
+/* The Glass view: one card at a time on a 16:9 stage sized for Glass's 640x360 prism and scaled to any other window.
+   Sizes are in container units, so 1cqw is 6.4px on Glass; 24px margins keep text clear of the prism's soft edges. */
+
+.glass_view {
+  /* Pure black is drawn as clear by the prism, which Halon's darkest surface is not quite; a Halon token is a candidate. */
+  --glass-ground: #000;
+  position: fixed;
+  inset: 0;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: var(--glass-ground);
+  color: var(--text-heading);
+  font-family: var(--font-family-interface);
+  user-select: none;
+  touch-action: none;
+  cursor: default;
+}
+
+.glass_stage {
+  position: relative;
+  width: min(100vw, calc(100vh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  container-type: inline-size;
+  overflow: hidden;
+}
+
+.glass_card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5cqw;
+  padding: 3.75cqw;
+  padding-bottom: 6.5cqw;
+}
+
+.glass_top {
+  display: flex;
+  justify-content: space-between;
+  gap: 2cqw;
+  min-height: 4cqw;
+}
+
+.glass_caps {
+  font-size: 3.4cqw;
+  letter-spacing: var(--letter-spacing-caps);
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+
+.glass_accent {
+  color: var(--accent);
+}
+
+.glass_title {
+  margin: 0;
+  font-size: 6.6cqw;
+  font-weight: 600;
+  line-height: 1.15;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.glass_excerpt {
+  margin: 0;
+  font-size: 4cqw;
+  color: var(--text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.glass_facts {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5cqw 3cqw;
+  font-size: 3.8cqw;
+  color: var(--text-secondary);
+}
+
+.glass_path {
+  flex-basis: 100%;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.glass_late {
+  color: var(--status-danger);
+}
+
+.glass_clip {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+/* Home */
+
+.glass_clock {
+  margin: 0;
+  font-size: 13cqw;
+  font-weight: 300;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.glass_now {
+  margin: 0;
+  font-size: 4.6cqw;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Actions and the Done card */
+
+.glass_actions,
+.glass_pending {
+  justify-content: center;
+}
+
+.glass_action {
+  margin: auto 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4cqw;
+  font-size: 8cqw;
+  font-weight: 600;
+}
+
+.glass_arrow {
+  width: 4cqw;
+  color: var(--text-tertiary);
+  text-align: center;
+}
+
+.glass_check {
+  color: var(--status-success);
+}
+
+.glass_dots {
+  display: flex;
+  justify-content: center;
+  gap: 1.5cqw;
+}
+
+.glass_dots span {
+  width: 1.4cqw;
+  height: 1.4cqw;
+  border-radius: 50%;
+  background: var(--border-hover);
+}
+
+.glass_dots .is_current {
+  background: var(--accent);
+}
+
+.glass_undo {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 0.8cqw;
+  width: 100%;
+  background: var(--status-success);
+  transform-origin: left;
+  animation: glass_undo linear forwards;
+}
+
+@keyframes glass_undo {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* Notes */
+
+.glass_notes {
+  flex: 1;
+  overflow: hidden;
+  font-size: 4.2cqw;
+  line-height: 1.35;
+  color: var(--text-body);
+}
+
+.glass_notes :where(h1, h2, h3) {
+  font-size: 4.6cqw;
+  margin: 1cqw 0;
+}
+
+/* The running timer or Pomodoro, along the bottom of every card */
+
+.glass_strip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 2cqw;
+  padding: 0 3.75cqw 1.5cqw;
+  font-size: 3.4cqw;
+  color: var(--accent);
+}
+
+.glass_strip_time {
+  font-variant-numeric: tabular-nums;
+}
+
+.glass_strip_bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 0.6cqw;
+  background: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass_undo {
+    animation: none;
+  }
+}
