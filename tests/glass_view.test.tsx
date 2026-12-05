@@ -35,6 +35,8 @@ async function show_glass() {
   const bridge = install_fake_bridge({ tasks: tasks.map((task) => ({ ...task })), tags: [], tag_groups: [], settings: {} })
   render(<AppView pages={app_pages} />)
   await screen.findByRole('article', { name: 'Home' })
+  // The home card can show before the tasks arrive; wait for My Day's two so the first key has cards to step to.
+  await screen.findByText('2 open')
   return bridge
 }
 
