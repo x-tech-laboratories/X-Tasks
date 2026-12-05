@@ -36,12 +36,13 @@ import { TaskTable } from './TaskTable.tsx'
 import { WorklogPage } from './WorklogPage.tsx'
 import { AwayDialog, PomodoroChip, TimerBar } from './TimeTracking.tsx'
 import { FocusView } from './FocusView.tsx'
+import { GlassView } from './GlassView.tsx'
 import { ChecklistPage } from './ChecklistPage.tsx'
 import { pomodoro_ended_message, pomodoro_seconds, type PomodoroState } from '../shared/pomodoro.ts'
 import { fresh_idle_watch, step_idle_watch, type AwaySpan } from '@x-tech-laboratories/x-app/idle_watch'
 import { coming_repeats, group_by_date, is_within_ranges, range_of, shown_ranges } from './dates.ts'
 import { group_by_tag, grouping_choices, grouping_level, grouping_tag_group, grouping_without_level, saved_grouping, tag_grouping, tag_levels, view_key, view_of_key, with_view_grouping } from './grouping.ts'
-import { format_local, parse_local } from '@x-tech-laboratories/x-app/dates'
+import { add_days, format_local, parse_local, start_of_day } from '@x-tech-laboratories/x-app/dates'
 import { next_schedule, overdue_repeat_schedule, recurrence_anchor, rescheduled, task_date_of, with_recurrence } from '../shared/schedule.ts'
 import {
   EMPTY_TABLE_FILTERS, has_table_filters, ordered_columns, sort_task_tree, tag_ranks, task_passes_filters, without_column_filter, type LastDoneOf, type SortContext, type StreakOf,
@@ -100,6 +101,8 @@ export function use_tasks_chrome(parts: readonly string[]): AppChrome {
   const [selected_view, set_selected_view] = useState<View>({ kind: 'all' })
   // ?checklist in the address shows only the checklist page, on the view picked in its heading.
   const [is_checklist] = useState(() => new URLSearchParams(window.location.search).has('checklist'))
+  // ?glass in the address shows only the Glass view: one task at a time for a head-worn display such as Google Glass.
+  const [is_glass] = useState(() => new URLSearchParams(window.location.search).has('glass'))
   // The base app's Settings and Your account take the page; the sidebar's views go back to the tasks.
   const is_settings_open = parts[0] === 'settings' || parts[0] === 'account'
   const set_is_settings_open = (open: boolean): void => {
@@ -153,7 +156,7 @@ export function use_tasks_chrome(parts: readonly string[]): AppChrome {
       set_tags(loaded_tags)
       const addressed_view = view_from_address(window.location.search, loaded_tags)
       const checklist_settings = is_checklist ? { ...DEFAULT_SETTINGS, ...loaded_settings, ...(addressed_view && { checklist_view: addressed_view }) } : null
-      set_selected_view(checklist_settings ? checklist_view(checklist_settings, loaded_tags) : (addressed_view ?? launch_view(loaded_settings, loaded_tags)))
+      set_selected_view(is_glass ? { kind: 'my_day' } : checklist_settings ? checklist_view(checklist_settings, loaded_tags) : (addressed_view ?? launch_view(loaded_settings, loaded_tags)))
       // A main process older than this screen leaves out newer settings, so their defaults fill the gaps.
       set_settings({ ...DEFAULT_SETTINGS, ...loaded_settings })
     })
@@ -590,6 +593,12 @@ export function use_tasks_chrome(parts: readonly string[]): AppChrome {
     void calls().remove_time_entry(entry.id)
   }
 
+  // Moves a task's date to tomorrow, keeping its time, and takes it out of today's My Day.
+  function postpone_to_tomorrow(task: Task): void {
+    set_task_schedule(task, rescheduled(task, add_days(start_of_day(new Date()), 1), settings?.task_date_field ?? 'due'))
+    if (task.my_day_on === today) set_task_my_day(task, null)
+  }
+
   function set_task_my_day(task: Task, my_day_on: string | null): void {
     set_tasks((current_tasks) => current_tasks.map((each) => (each.id === task.id ? { ...each, my_day_on } : each)))
     void calls().set_task_my_day(task.id, my_day_on)
@@ -917,6 +926,33 @@ export function use_tasks_chrome(parts: readonly string[]): AppChrome {
   const searched_tasks = settings.search_scope === 'all' ? tasks : view_tasks
   const visible_tasks = search ? searched_tasks.filter((task) => query_matches(search.query, task, search_context)) : view_tasks
   const remaining_count = visible_tasks.filter((task) => !task.is_done).length
+
+  if (is_glass) {
+    return {
+      bare: true,
+      around: () => (
+        <GlassView
+          list={selected_view.kind}
+          list_title={view_title(selected_view, tags)}
+          on_select_list={(kind) => set_selected_view({ kind } as View)}
+          view_tasks={view_tasks}
+          tasks={tasks}
+          tags={tags}
+          date_field={settings.task_date_field}
+          running_entries={running_timers}
+          pomodoro={pomodoro}
+          phase_seconds={pomodoro_phase_seconds}
+          is_timing={is_timing}
+          reminds_of_dates={settings.remind_due_tasks}
+          lead_minutes={settings.reminder_lead_minutes}
+          on_done={tick_task}
+          on_start_timer={start_task_timer}
+          on_stop_timer={stop_task_timer}
+          on_tomorrow={postpone_to_tomorrow}
+        />
+      )
+    }
+  }
 
   if (is_checklist) {
     // The bar searches every open task, so one can be put into My Day from anywhere.

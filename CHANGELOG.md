@@ -8,6 +8,9 @@ releases before 1.1.0 were `v1.0.<build>`, up to `v1.0.167`.
 
 ### Added
 
+- A Glass view at `?glass` for a head-worn display such as Google Glass: one task per black card, worked by swipes and
+  taps that arrive as keys, with an action carousel, subtasks and notes as cards of their own, Done with a three-second
+  undo, the running timer along the bottom and a reminder's card put in front
 - A level picker beside Group by for a group with nested tags: at the top level a task under Work › Clients › Acme
   shows under Work, each deeper level splits the headings and board columns further, and the deepest gives every tag
   its own heading; the Settings groupings list each level too
