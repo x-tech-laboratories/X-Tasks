@@ -68,7 +68,7 @@ to `SyntaxId` in `src/shared/settings.ts`, and give it help examples, which the 
 
 The Glass view at `?glass` (`src/web/GlassView.tsx`, with its rules in `src/web/glass_deck.ts`) takes all of its input
 as keys, or as pointer drags where there is a touchscreen, so a device needs no code in X-Tasks to drive it. On Google
-Glass running NixOS the page runs in the desktop app on X-WebView or Electron, and the system has to supply the parts
+Glass running NixOS the page runs in the desktop app on WPE-Node or Electron, and the system has to supply the parts
 below.
 
 | Needs                     | From the hardware                                               | Given to the page as                                    |

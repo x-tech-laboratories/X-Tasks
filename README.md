@@ -30,7 +30,7 @@ npm run build:desktop
 npm run build:android   # the phone's page, and android/ made by x-app-android
 nix build ./nix#desktop # the packaged desktop app, in ./result/bin/x-tasks-desktop
 nix build ./nix         # the packaged web server, in ./result/bin/x-tasks
-nix build ./nix#webview # the desktop app on X-WebView, for Linux phones such as the PinePhone
+nix build ./nix#wpe-node # the desktop app on WPE-Node, the system WebKit, for Linux phones such as the PinePhone
 npm run dist        # an AppImage and a Flatpak bundle, in dist/
 ```
 
