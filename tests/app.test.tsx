@@ -642,6 +642,16 @@ describe('shortcuts', () => {
     expect(tasks_api.add_task).not.toHaveBeenCalled()
   })
 
+  test('a search shows every task below the tasks it finds', async () => {
+    await show_app()
+
+    fireEvent.input(screen.getByRole('searchbox', { name: 'Search, or type a task to add' }), { target: { value: 'report' } })
+
+    await waitFor(() => expect(screen.queryByText('Buy milk', { selector: '.task_title' })).toBeNull())
+    expect(screen.getByText('Write report', { selector: '.task_title' })).toBeTruthy()
+    expect(screen.getByText('Outline', { selector: '.task_title' })).toBeTruthy()
+  })
+
   test('Enter in the search bar adds the typed task when nothing is found', async () => {
     const { tasks_api } = await show_app()
 

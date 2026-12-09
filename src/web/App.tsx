@@ -924,7 +924,9 @@ export function use_tasks_chrome(parts: readonly string[]): AppChrome {
   const search_context = { all_tasks: tasks, tags, date_field: settings.task_date_field, now: typing_context.now }
   const view_tasks = memo_view_tasks
   const searched_tasks = settings.search_scope === 'all' ? tasks : view_tasks
-  const visible_tasks = search ? searched_tasks.filter((task) => query_matches(search.query, task, search_context)) : view_tasks
+  // Each task the search finds brings every task below it along, so a matched project shows its whole outline.
+  const matched_tree_ids = search ? new Set(searched_tasks.filter((task) => query_matches(search.query, task, search_context)).flatMap((task) => [...subtree_ids(task.id, searched_tasks)])) : null
+  const visible_tasks = matched_tree_ids ? searched_tasks.filter((task) => matched_tree_ids.has(task.id)) : view_tasks
   const remaining_count = visible_tasks.filter((task) => !task.is_done).length
 
   if (is_glass) {
