@@ -50,7 +50,8 @@ import {
   EMPTY_TABLE_FILTERS, has_table_filters, ordered_columns, sort_task_tree, tag_ranks, task_passes_filters, without_column_filter, type LastDoneOf, type SortContext, type StreakOf,
   type TableColumn, type TableFilters
 } from './table.ts'
-import { by_position, children_of, in_tree_order, move_for_drop, moves_for_drop, subtree_ids, type DropPlacement, type TreeMove } from '@x-tech-laboratories/x-app/web/tree'
+import { branch_levels, by_position, children_of, in_tree_order, level_count, move_for_drop, moves_for_drop, open_to_level, shown_level_count, subtree_ids, type DropPlacement, type TreeMove } from '@x-tech-laboratories/x-app/web/tree'
+import { TreeLevelSelect } from '@x-tech-laboratories/x-app/web/react/view_controls'
 import {
   CHECKLIST_VIEW_KINDS, chain_tag_ids_of, checklist_view, comes_due_between, falls_after_today, is_due_by, is_in_my_day, launch_view, my_day_for_new_task, my_day_since, nest_tasks, rule_tags_of, tag_ids_for_new_task, tag_path, task_is_in_view, view_from_address, view_title, view_with_tag_toggled, view_without_tags, type TaskNode, type View
 } from './views.ts'
@@ -1435,6 +1436,17 @@ export function use_tasks_chrome(parts: readonly string[]): AppChrome {
   const parent_ids = parent_ids_of(task_tree)
   const has_expanded_parent = parent_ids.some((id) => !settings.collapsed_task_ids.includes(id))
   const has_collapsed_parent = parent_ids.some((id) => settings.collapsed_task_ids.includes(id))
+  // Each of those tasks at its level, so the Show levels select can open the tree to a depth.
+  const parent_levels = branch_levels(task_tree, (node) => node.children, (node) => node.task.id)
+  const tree_levels = level_count(parent_levels, task_tree.length > 0)
+  const shown_levels = shown_level_count(parent_levels, parent_ids.filter((id) => !settings.collapsed_task_ids.includes(id)))
+
+  // Folds every shown task at or below the level picked and opens those above it; folds of tasks not shown stay.
+  function show_levels(levels: number): void {
+    const open_ids = new Set(open_to_level(parent_levels, levels))
+    const off_screen = settings!.collapsed_task_ids.filter((id) => !parent_levels.has(id) && tasks.some((task) => task.id === id))
+    void change_setting('collapsed_task_ids', [...off_screen, ...parent_ids.filter((id) => !open_ids.has(id))])
+  }
 
   const multibar = (
     <form
@@ -1538,6 +1550,9 @@ export function use_tasks_chrome(parts: readonly string[]): AppChrome {
                 Expand all
               </button>
             </div>
+          )}
+          {tree_levels > 2 && (layout === 'list' || layout === 'table' || layout === 'gantt') && (
+            <TreeLevelSelect levels={tree_levels} value={shown_levels} on_change={show_levels} />
           )}
           <SavedViewPicker
             saved_views={view_saved_views}
