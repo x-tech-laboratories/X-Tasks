@@ -106,6 +106,9 @@ export type DueCondition = 'overdue' | 'today' | 'within_days' | 'any' | 'none'
 
 export type StartCondition = 'started' | 'not_started' | 'passed_or_none' | 'none'
 
+// Where a task sits in the tree; levels count from 1, the top level, and a leaf is a task with no subtasks.
+export type LevelCondition = 'top' | 'at' | 'at_least' | 'at_most' | 'leaf' | 'branch'
+
 export type RuleCondition =
   | { kind: 'status'; is_done: boolean }
   | { kind: 'tag'; tag_id: string; has_tag: boolean; held_by?: TagHolder }
@@ -116,6 +119,7 @@ export type RuleCondition =
   | { kind: 'recurring'; is_recurring: boolean }
   | { kind: 'subtask'; is_subtask: boolean }
   | { kind: 'open_subtasks'; has_open: boolean }
+  | { kind: 'level'; when: LevelCondition; level: number }
   | { kind: 'tagged'; is_tagged: boolean; held_by?: TagHolder }
   | { kind: 'title'; text: string }
   | { kind: 'link'; relationship_id: string; direction: LinkDirection; target: LinkTarget; task_id: string; has_link: boolean }

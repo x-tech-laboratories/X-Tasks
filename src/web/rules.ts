@@ -1,6 +1,6 @@
-import { links_of, task_and_ancestors, type RuleCondition, type Tag, type TagGroup, type TagHolder, type TagRule, type Task } from '../shared/tasks.ts'
+import { links_of, task_and_ancestors, type LevelCondition, type RuleCondition, type Tag, type TagGroup, type TagHolder, type TagRule, type Task } from '../shared/tasks.ts'
 import { days_between, is_overdue, parse_local } from '@x-tech-laboratories/x-app/dates'
-import { subtree_ids } from '@x-tech-laboratories/x-app/web/tree'
+import { children_of, subtree_ids } from '@x-tech-laboratories/x-app/web/tree'
 
 // ============================================================================
 // Conditions
@@ -17,6 +17,7 @@ export const CONDITION_CHOICES: { kind: ConditionKind; label: string }[] = [
   { kind: 'completed_within', label: 'Completed in the last' },
   { kind: 'recurring', label: 'Repeats' },
   { kind: 'subtask', label: 'Nesting' },
+  { kind: 'level', label: 'Level' },
   { kind: 'open_subtasks', label: 'Open subtasks' },
   { kind: 'tagged', label: 'Tags' },
   { kind: 'title', label: 'Title contains' },
@@ -41,6 +42,7 @@ export function default_condition(kind: ConditionKind, tags: Tag[], groups: TagG
     case 'completed_within': return { kind, days: 7 }
     case 'recurring': return { kind, is_recurring: true }
     case 'subtask': return { kind, is_subtask: false }
+    case 'level': return { kind, when: 'top', level: 1 }
     case 'open_subtasks': return { kind, has_open: false }
     case 'tagged': return { kind, is_tagged: false }
     case 'title': return { kind, text: '' }
@@ -58,6 +60,22 @@ function held_tag_ids(held_by: TagHolder | undefined, task: Task, all_tasks: Tas
   if (held_by === 'task') return new Set(task.tag_ids)
   if (held_by === 'above') return new Set(task_and_ancestors(task, all_tasks).slice(1).flatMap((each) => each.tag_ids))
   return chain_tag_ids
+}
+
+// A task's level is how many tasks its chain holds, itself included, so a top-level task is at level 1.
+export function level_of(task: Task, all_tasks: Task[]): number {
+  return task_and_ancestors(task, all_tasks).length
+}
+
+function level_holds(when: LevelCondition, level: number, task: Task, all_tasks: Task[]): boolean {
+  switch (when) {
+    case 'top': return task.parent_id === null
+    case 'at': return level_of(task, all_tasks) === level
+    case 'at_least': return level_of(task, all_tasks) >= level
+    case 'at_most': return level_of(task, all_tasks) <= level
+    case 'leaf': return children_of(task.id, all_tasks).length === 0
+    case 'branch': return children_of(task.id, all_tasks).length > 0
+  }
 }
 
 export function condition_holds(condition: RuleCondition, task: Task, all_tasks: Task[], chain_tag_ids: Set<string>, tags: Tag[], now: Date): boolean {
@@ -92,6 +110,7 @@ export function condition_holds(condition: RuleCondition, task: Task, all_tasks:
       return task.is_done && task.done_at !== null && days_between(new Date(task.done_at), now) < condition.days
     case 'recurring': return (task.recurrence !== '') === condition.is_recurring
     case 'subtask': return (task.parent_id !== null) === condition.is_subtask
+    case 'level': return level_holds(condition.when, condition.level, task, all_tasks)
     case 'open_subtasks': return all_tasks.some((each) => each.parent_id === task.id && !each.is_done) === condition.has_open
     case 'tagged': return (held_tag_ids(condition.held_by, task, all_tasks, chain_tag_ids).size > 0) === condition.is_tagged
     case 'title': return task.title.toLowerCase().includes(condition.text.trim().toLowerCase())

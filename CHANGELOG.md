@@ -8,6 +8,8 @@ releases before 1.1.0 were `v1.0.<build>`, up to `v1.0.167`.
 
 ### Added
 
+- A Level condition for rule tags: a task at the top level, at level *N*, at *N* or deeper, at *N* or higher, a
+  leaf with no subtasks, or one with subtasks, counting the top level as 1
 - The task details' Parent field is searchable: typing narrows the tasks under their parents, arrows and Enter pick
   one, and None stays the first row
 - Saved views: each view and tag selection keeps any number of named sets of the table's sort and filters and the

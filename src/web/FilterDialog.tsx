@@ -4,7 +4,7 @@ import { ColorPicker, TreePicker } from '@x-tech-laboratories/x-app/web/react/co
 import { Dialog } from '@x-tech-laboratories/x-app/web/react/dialog'
 import { EmojiField } from '@x-tech-laboratories/x-app/web/react/emoji_picker'
 
-import { EMPTY_RULE, type DueCondition, type LinkDirection, type LinkTarget, type RuleCondition, type StartCondition, type Tag, type TagGroup, type TagHolder, type TagRule, type Task } from '../shared/tasks.ts'
+import { EMPTY_RULE, type DueCondition, type LevelCondition, type LinkDirection, type LinkTarget, type RuleCondition, type StartCondition, type Tag, type TagGroup, type TagHolder, type TagRule, type Task } from '../shared/tasks.ts'
 import type { TaskRelationship } from '../shared/settings.ts'
 import { CONDITION_CHOICES, default_condition, rule_matches, TAG_HOLDER_CHOICES, type ConditionKind } from './rules.ts'
 import { subtree_ids } from '@x-tech-laboratories/x-app/web/tree'
@@ -27,6 +27,15 @@ const START_CHOICES: { value: StartCondition; label: string }[] = [
   { value: 'not_started', label: 'has not passed or is not set' },
   { value: 'passed_or_none', label: 'has passed or is not set' },
   { value: 'none', label: 'is not set' }
+]
+
+const LEVEL_CHOICES: { value: LevelCondition; label: string; takes_level: boolean }[] = [
+  { value: 'top', label: 'is top level', takes_level: false },
+  { value: 'at', label: 'is at level', takes_level: true },
+  { value: 'at_least', label: 'is at level or deeper', takes_level: true },
+  { value: 'at_most', label: 'is at level or higher', takes_level: true },
+  { value: 'leaf', label: 'is a leaf (no subtasks)', takes_level: false },
+  { value: 'branch', label: 'has subtasks', takes_level: false }
 ]
 
 // ============================================================================
@@ -166,6 +175,27 @@ function ConditionRow({ condition, on_change, on_remove, ...choices }: Condition
       case 'subtask':
         return (
           <TwoWaySelect value={condition.is_subtask} labels={['is a subtask', 'is a top-level task']} on_change={(is_subtask) => on_change({ ...condition, is_subtask })} />
+        )
+      case 'level':
+        return (
+          <>
+            <select value={condition.when} onChange={(event) => on_change({ ...condition, when: event.currentTarget.value as LevelCondition })} aria-label="Level condition">
+              {LEVEL_CHOICES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+            </select>
+            {LEVEL_CHOICES.find((choice) => choice.value === condition.when)?.takes_level && (
+              <>
+                <input
+                  className="input-xs"
+                  type="number"
+                  min="1"
+                  value={condition.level}
+                  onChange={(event) => on_change({ ...condition, level: Math.max(1, Math.floor(Number(event.currentTarget.value)) || 1) })}
+                  aria-label="Level"
+                />
+                <span className="rule_unit">(1 is top level)</span>
+              </>
+            )}
+          </>
         )
       case 'open_subtasks':
         return <TwoWaySelect value={condition.has_open} labels={['has some', 'has none']} on_change={(has_open) => on_change({ ...condition, has_open })} />

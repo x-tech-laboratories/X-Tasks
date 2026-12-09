@@ -93,6 +93,7 @@ A rule with no conditions matches every task. The dialog shows how many tasks ma
 | **Completed in the last** | *N* days                                                                                   |
 | **Repeats**               | yes · no                                                                                   |
 | **Nesting**               | is a subtask · is a top-level task                                                         |
+| **Level**                 | is top level · is at level · at level or deeper · at level or higher *N* (1 is top level) · is a leaf (no subtasks) · has subtasks |
 | **Open subtasks**         | has some · has none                                                                        |
 | **Tags**                  | has a tag · has no tags, *held by*                                                         |
 | **Title contains**        | *some text* (not case-sensitive)                                                           |
