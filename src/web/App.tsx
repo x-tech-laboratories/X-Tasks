@@ -27,6 +27,8 @@ import { TASK_LAYOUT_CHOICES, is_same_layout, saved_layout, with_view_layout } f
 import { AddTaskRow, SyntaxPreview } from './SyntaxHelp.tsx'
 import { query_matches, syntax_by_id, type SyntaxContext } from './syntax/index.ts'
 import { GroupDialog } from './GroupDialog.tsx'
+import { SavedViewPicker } from './SavedViewPicker.tsx'
+import { is_same_state, open_saved_view, saved_views_of, state_of, with_open_saved_view, with_saved_view, without_saved_view, type ViewState } from './saved_views.ts'
 import { TaskHistoryDialog } from './TaskHistory.tsx'
 import { Sidebar } from './Sidebar.tsx'
 import { TaskDetail, TaskDetailHead } from './TaskDetail.tsx'
@@ -131,6 +133,8 @@ export function use_tasks_chrome(parts: readonly string[]): AppChrome {
   const [history_open, set_history_open] = useState<{ task_id: string; version_id: string | null } | null>(null)
   const [editing_group, set_editing_group] = useState<TagGroup | null>(null)
   const [table_filters, set_table_filters] = useState<TableFilters>(EMPTY_TABLE_FILTERS)
+  // Changes to an open saved view not yet saved into it, keyed as view_key names its view.
+  const [saved_view_drafts, set_saved_view_drafts] = useState<Record<string, ViewState>>({})
   // Groupings picked in a view but not yet saved for it, kept until the app closes.
   const [unsaved_groupings, set_unsaved_groupings] = useState<Record<string, TaskGrouping>>({})
   // Layouts picked in a view but not yet saved for it, the same way.
@@ -1086,12 +1090,23 @@ export function use_tasks_chrome(parts: readonly string[]): AppChrome {
   const estimate_left = estimate_left_seconds(visible_tasks, time_entries, parse_local(now))
   const spent_today = selected_view.kind === 'my_day' ? (seconds_by_day(time_entries, parse_local(now)).get(today) ?? 0) : 0
 
+  // With a saved view open, the view sorts, filters and groups as it does, with any changes made since; with none, by the shared sort, the page's filters and the view's grouping.
+  const shown_view_key = view_key(selected_view)
+  const stored_grouping = saved_grouping(settings, selected_view)
+  const default_grouping = (settings.grouping_memory === 'on_demand' ? unsaved_groupings[shown_view_key] : undefined) ?? stored_grouping
+  const view_saved_views = saved_views_of(settings, selected_view)
+  const opened_view = open_saved_view(settings, selected_view)
+  const shown_state: ViewState = opened_view
+    ? (saved_view_drafts[shown_view_key] ?? state_of(opened_view))
+    : { sort: settings.table_sort, filters: table_filters, grouping: default_grouping }
+  const has_saved_view_changes = opened_view !== null && !is_same_state(shown_state, state_of(opened_view))
+
   // The table's filters and sort apply only to the table layout; the list keeps every task in its dragged order.
-  const is_filtered = is_table && has_table_filters(table_filters)
-  const is_sorted = is_table && settings.table_sort.length > 0
+  const is_filtered = is_table && has_table_filters(shown_state.filters)
+  const is_sorted = is_table && shown_state.sort.length > 0
   const date_ranges = shown_ranges(settings.date_ranges, now)
   const shown_tasks = is_filtered
-    ? visible_tasks.filter((task) => task_passes_filters(task, table_filters, tasks, tags, streak_of, today, settings.task_date_field, last_done_of, (each) => is_in_my_day(each, shown_since), date_ranges))
+    ? visible_tasks.filter((task) => task_passes_filters(task, shown_state.filters, tasks, tags, streak_of, today, settings.task_date_field, last_done_of, (each) => is_in_my_day(each, shown_since), date_ranges))
     : visible_tasks
   const nested_tasks = nest_tasks(shown_tasks, tasks)
   const waits_on = waits_on_by_task(tasks, settings.task_relationships)
@@ -1104,14 +1119,13 @@ export function use_tasks_chrome(parts: readonly string[]): AppChrome {
   // The history column is there only while streak dots show on rows.
   const column_order = ordered_columns(settings.table_column_order, tag_groups).filter((column) => column !== 'history' || settings.show_streak_strip_on_rows)
   const sort_context: SortContext = { tags_of: task_tags_of, streak_of, is_in_my_day: (task) => is_in_my_day(task, shown_since), date_field: settings.task_date_field, last_done_of, spent_seconds_of, tag_rank: tag_ranks(tags, false), reversed_tag_rank: tag_ranks(tags, true) }
-  const sorted_tree = is_sorted ? sort_task_tree(nested_tasks, settings.table_sort, sort_context) : nested_tasks
+  const sorted_tree = is_sorted ? sort_task_tree(nested_tasks, shown_state.sort, sort_context) : nested_tasks
 
   // Upcoming always groups by date, keeps to tasks overdue or inside a date range, and lists the later dates of repeating tasks; other views group as picked.
   const is_upcoming = selected_view.kind === 'upcoming'
   const task_tree = is_upcoming ? sorted_tree.filter((node) => is_within_ranges(task_date_of(node.task, settings.task_date_field), date_ranges, now)) : sorted_tree
-  const stored_grouping = saved_grouping(settings, selected_view)
-  const picked_grouping = (settings.grouping_memory === 'on_demand' ? unsaved_groupings[view_key(selected_view)] : undefined) ?? stored_grouping
-  const has_unsaved_grouping = picked_grouping !== stored_grouping
+  const picked_grouping = shown_state.grouping
+  const has_unsaved_grouping = !opened_view && picked_grouping !== stored_grouping
   const grouped_tag_group = is_upcoming ? null : grouping_tag_group(picked_grouping, tag_groups)
   const grouped_levels = grouped_tag_group ? tag_levels(grouped_tag_group, tags) : 1
   const grouped_level = Math.min(grouping_level(picked_grouping), grouped_levels)
@@ -1139,7 +1153,8 @@ export function use_tasks_chrome(parts: readonly string[]): AppChrome {
 
   // A grouping picked in the header changes the shared one, this view's saved one, or only what is shown until saved.
   function pick_grouping(grouping: TaskGrouping): void {
-    if (settings!.grouping_memory === 'shared') void change_setting('task_grouping', grouping)
+    if (opened_view) change_draft({ grouping })
+    else if (settings!.grouping_memory === 'shared') void change_setting('task_grouping', grouping)
     else if (settings!.grouping_memory === 'automatic') void change_setting('view_groupings', with_view_grouping(settings!, selected_view, grouping))
     else set_unsaved_groupings((current) => ({ ...current, [view_key(selected_view)]: grouping }))
   }
@@ -1192,10 +1207,61 @@ export function use_tasks_chrome(parts: readonly string[]): AppChrome {
     void change_setting('shown_table_columns', is_shown ? [...shown, column] : shown)
     if (is_shown) return
 
-    if (settings!.table_sort.some((key) => key.column === column)) {
-      void change_setting('table_sort', settings!.table_sort.filter((key) => key.column !== column))
-    }
-    set_table_filters((filters) => without_column_filter(filters, column))
+    if (shown_state.sort.some((key) => key.column === column)) change_sort(shown_state.sort.filter((key) => key.column !== column))
+    change_filters(without_column_filter(shown_state.filters, column))
+  }
+
+  // ============================================================================
+  // Saved views
+  // ============================================================================
+
+  // A change to the sort, filters or grouping goes into the open saved view's draft, or the shared sort and the page's filters with none open.
+  function change_draft(change: Partial<ViewState>): void {
+    set_saved_view_drafts((current) => ({ ...current, [shown_view_key]: { ...shown_state, ...change } }))
+  }
+
+  function change_sort(sort: ViewState['sort']): void {
+    if (opened_view) change_draft({ sort })
+    else void change_setting('table_sort', sort)
+  }
+
+  function change_filters(filters: TableFilters): void {
+    if (opened_view) change_draft({ filters })
+    else set_table_filters(filters)
+  }
+
+  function drop_draft(): void {
+    set_saved_view_drafts((current) => without_key(current, shown_view_key))
+  }
+
+  function open_view(saved_id: string | null): void {
+    drop_draft()
+    void change_setting('open_saved_views', with_open_saved_view(settings!, selected_view, saved_id))
+  }
+
+  function save_view(): void {
+    if (!opened_view) return
+    drop_draft()
+    void change_setting('saved_views', with_saved_view(settings!, selected_view, { ...opened_view, ...shown_state }))
+  }
+
+  // The sort, filters and grouping on screen become a new saved view, opened at once.
+  function save_view_as(name: string): void {
+    const saved = { id: crypto.randomUUID(), name, ...shown_state }
+    drop_draft()
+    void change_setting('saved_views', with_saved_view(settings!, selected_view, saved))
+    void change_setting('open_saved_views', with_open_saved_view(settings!, selected_view, saved.id))
+  }
+
+  function rename_view(name: string): void {
+    if (opened_view) void change_setting('saved_views', with_saved_view(settings!, selected_view, { ...opened_view, name }))
+  }
+
+  function delete_view(): void {
+    if (!opened_view) return
+    drop_draft()
+    void change_setting('saved_views', without_saved_view(settings!, selected_view, opened_view.id))
+    void change_setting('open_saved_views', with_open_saved_view(settings!, selected_view, null))
   }
 
   // ==========================================================================
@@ -1473,6 +1539,17 @@ export function use_tasks_chrome(parts: readonly string[]): AppChrome {
               </button>
             </div>
           )}
+          <SavedViewPicker
+            saved_views={view_saved_views}
+            open_view={opened_view}
+            has_changes={has_saved_view_changes}
+            on_open={open_view}
+            on_save={save_view}
+            on_save_as={save_view_as}
+            on_rename={rename_view}
+            on_revert={drop_draft}
+            on_delete={delete_view}
+          />
           {!is_upcoming && layout !== 'calendar' && layout !== 'gantt' && (
             <select
               className={is_grouped ? 'active' : undefined}
@@ -1575,15 +1652,15 @@ export function use_tasks_chrome(parts: readonly string[]): AppChrome {
           shown_columns={settings.shown_table_columns}
           column_widths={settings.table_column_widths}
           scrolls_sideways={settings.scroll_table_sideways}
-          sort={settings.table_sort}
-          filters={table_filters}
+          sort={shown_state.sort}
+          filters={shown_state.filters}
           date_ranges={settings.date_ranges}
           collapsed_ids={settings.collapsed_task_ids}
           on_column_order_change={(order) => void change_setting('table_column_order', order)}
           on_show_column={show_table_column}
           on_column_widths_change={(widths, done) => (done ? void change_setting('table_column_widths', widths) : show_setting('table_column_widths', widths))}
-          on_sort_change={(sort) => void change_setting('table_sort', sort)}
-          on_filters_change={set_table_filters}
+          on_sort_change={change_sort}
+          on_filters_change={change_filters}
           on_collapsed_change={(ids) => void change_setting('collapsed_task_ids', ids)}
         />
       )}

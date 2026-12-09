@@ -60,6 +60,17 @@ A view can put its tasks under headings: by date, or by the tags of any filter g
 the top of the view. **Grouping per view** remembers it the same three ways as layouts. Upcoming always groups by
 date.
 
+## Saved views
+
+Each view, and each selection of tags, can keep any number of **saved views**: a name with the table's sort and
+filters and the grouping. Choose **Save as new view…** from the ⋮ menu at the top of the view to keep what is on
+screen, then switch between them with the list beside it; **Default** goes back to the view's own sort, filters and
+grouping.
+
+While a saved view is open, changing its sort, filters or grouping changes only what is shown until you press
+**Save view**. The same menu renames the open saved view, reverts its unsaved changes, or deletes it. Saved views sync
+with your other settings; which one is open is kept per device. Sort and filters apply in the table layout.
+
 ## Quick add and search
 
 The bar at the top both searches and adds. **Search in** chooses whether it searches the view on screen (default) or

@@ -8,6 +8,8 @@ releases before 1.1.0 were `v1.0.<build>`, up to `v1.0.167`.
 
 ### Added
 
+- Saved views: each view and tag selection keeps any number of named sets of the table's sort and filters and the
+  grouping, picked from a list at the top of the view, with Save view, Save as new, Rename, Revert and Delete
 - Tags drag between filter groups of the same type in the sidebar, plain to plain and rules to rules, taking their
   sub-tags along; the `move_tag` call takes the group to move into
 - A Glass view at `?glass` for a head-worn display such as Google Glass: one task per black card, worked by swipes and

@@ -35,6 +35,43 @@ export interface TableSortKey {
   is_descending: boolean
 }
 
+// The columns that each show one mark: the task is in My Day, has notes, or repeats.
+export type MarkColumn = 'my_day' | 'notes' | 'repeats'
+
+// The smart date shows the done date once a task is ticked and the date picked in settings before that; the others show one date each.
+export type DateColumn = 'date' | 'start' | 'due' | 'done'
+
+// Besides the fixed choices, a date filter can keep the tasks inside one of the date ranges, named by its id.
+export type DateFilter = 'any' | 'overdue' | 'earlier' | 'none' | `range:${string}`
+
+// A duration filter keeps tasks at most a day or a week long, longer than a week, or without both a start and a due date.
+export type DurationFilter = 'any' | 'day' | 'week' | 'longer' | 'none'
+
+// Broken means a tracked task whose current streak is zero; untracked means one that neither repeats nor sits under one that does.
+export type StreakFilter = 'any' | 'active' | 'week' | 'month' | 'broken' | 'untracked'
+
+// A mark filter keeps the tasks that have the mark, or the ones that lack it.
+export type MarkFilter = 'any' | 'with' | 'without'
+
+// A group filter is empty for any tag, "none" for tasks without one, or a tag id that matches that tag and the tags below it.
+export interface TableFilters {
+  title: string
+  dates: Partial<Record<DateColumn, DateFilter>>
+  duration: DurationFilter
+  streak: StreakFilter
+  marks: Partial<Record<MarkColumn, MarkFilter>>
+  group_tag_ids: Record<string, string>
+}
+
+// A named set of a view's table sort, table filters and grouping, one of any number kept for that view.
+export interface SavedView {
+  id: string
+  name: string
+  sort: TableSortKey[]
+  filters: TableFilters
+  grouping: TaskGrouping
+}
+
 // How clicking tags builds the sidebar filter: one tag in all, one tag per group, or any number of tags.
 export type TagSelection = 'single' | 'one_per_group' | 'many'
 
@@ -234,6 +271,10 @@ export interface Settings {
   grouping_memory: GroupingMemory
   // The groupings saved for single views and tag selections, keyed as view_key names them, which take the place of the default.
   view_groupings: Record<string, TaskGrouping>
+  // The saved views of single views and tag selections, keyed as view_key names them, in the order the picker lists them.
+  saved_views: Record<string, SavedView[]>
+  // The saved view each view shows on this device, keyed the same way; a view left out shows its default.
+  open_saved_views: Record<string, string>
   // How many days ahead Upcoming shows the later dates of repeating tasks; zero shows none.
   upcoming_repeat_days: number
   // The headings of views grouped by date and the choices of the table's date filters; Upcoming shows only tasks inside one of them or overdue.
@@ -322,6 +363,8 @@ export const DEFAULT_SETTINGS: Settings = {
   task_grouping: 'none',
   grouping_memory: 'automatic',
   view_groupings: {},
+  saved_views: {},
+  open_saved_views: {},
   upcoming_repeat_days: 7,
   date_ranges: [
     { id: 'earlier-today', name: 'Earlier today', comparison: 'is_between', from: 'start_of_this_day', to: 'now', inclusivity: '[]', split: 'none' },
@@ -384,7 +427,7 @@ export const DEFAULT_SETTINGS: Settings = {
 
 // Settings that belong to one device and never sync: its window layout, its reminders and its Pomodoro.
 export const DEVICE_ONLY_SETTINGS: readonly (keyof Settings)[] = [
-  'sidebar_width', 'detail_width', 'table_column_widths', 'last_view', 'checklist_view', 'collapsed_task_ids', 'collapsed_sidebar_ids', 'reminded_until', 'pomodoro'
+  'sidebar_width', 'detail_width', 'table_column_widths', 'last_view', 'checklist_view', 'collapsed_task_ids', 'collapsed_sidebar_ids', 'reminded_until', 'pomodoro', 'open_saved_views'
 ]
 
 // ============================================================================

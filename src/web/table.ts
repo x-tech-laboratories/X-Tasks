@@ -1,4 +1,6 @@
-import type { DateRange, TableSortKey, TaskDateField } from '../shared/settings.ts'
+import type { DateColumn, DateFilter, DateRange, DurationFilter, MarkColumn, MarkFilter, StreakFilter, TableFilters, TableSortKey, TaskDateField } from '../shared/settings.ts'
+
+export type { DateColumn, DateFilter, DurationFilter, MarkColumn, MarkFilter, StreakFilter, TableFilters } from '../shared/settings.ts'
 import type { RoutineStreak } from '../shared/streaks.ts'
 import type { Tag, TagGroup, Task } from '../shared/tasks.ts'
 import { ordered_columns as ordered_column_ids, sorted_tree, type TreeRow } from '@x-tech-laboratories/x-app/web/tables'
@@ -24,15 +26,9 @@ export function is_time_column(column: string): column is TimeColumn {
   return column === 'estimate' || column === 'time_spent'
 }
 
-// The columns that each show one mark: the task is in My Day, has notes, or repeats.
-export type MarkColumn = 'my_day' | 'notes' | 'repeats'
-
 export function is_mark_column(column: string): column is MarkColumn {
   return column === 'my_day' || column === 'notes' || column === 'repeats'
 }
-
-// The smart date shows the done date once a task is ticked and the date picked in settings before that; the others show one date each.
-export type DateColumn = 'date' | 'start' | 'due' | 'done'
 
 export function is_date_column(column: string): column is DateColumn {
   return column === 'date' || column === 'start' || column === 'due' || column === 'done'
@@ -171,9 +167,6 @@ export function sort_task_tree(nodes: TaskNode[], sort: TableSortKey[], context:
 // Filtering
 // ============================================================================
 
-// Besides the fixed choices, a date filter can keep the tasks inside one of the date ranges, named by its id.
-export type DateFilter = 'any' | 'overdue' | 'earlier' | 'none' | `range:${string}`
-
 // Only the smart and due dates can be overdue, and a done date never lies ahead.
 export function date_filter_choices(column: DateColumn, ranges: DateRange[]): { value: DateFilter; label: string }[] {
   const range_choices = ranges.map((range): { value: DateFilter; label: string } => ({ value: `range:${range.id}`, label: range.name }))
@@ -185,9 +178,6 @@ export function date_filter_choices(column: DateColumn, ranges: DateRange[]): { 
   ]
 }
 
-// A duration filter keeps tasks at most a day or a week long, longer than a week, or without both a start and a due date.
-export type DurationFilter = 'any' | 'day' | 'week' | 'longer' | 'none'
-
 export const DURATION_FILTER_CHOICES: { value: DurationFilter; label: string }[] = [
   { value: 'any', label: 'Any length' },
   { value: 'day', label: 'A day or less' },
@@ -195,9 +185,6 @@ export const DURATION_FILTER_CHOICES: { value: DurationFilter; label: string }[]
   { value: 'longer', label: 'Over a week' },
   { value: 'none', label: 'No duration' }
 ]
-
-// Broken means a tracked task whose current streak is zero; untracked means one that neither repeats nor sits under one that does.
-export type StreakFilter = 'any' | 'active' | 'week' | 'month' | 'broken' | 'untracked'
 
 export const STREAK_FILTER_CHOICES: { value: StreakFilter; label: string }[] = [
   { value: 'any', label: 'Any streak' },
@@ -208,23 +195,10 @@ export const STREAK_FILTER_CHOICES: { value: StreakFilter; label: string }[] = [
   { value: 'untracked', label: 'Not tracked' }
 ]
 
-// A mark filter keeps the tasks that have the mark, or the ones that lack it.
-export type MarkFilter = 'any' | 'with' | 'without'
-
 export const MARK_FILTER_CHOICES: Record<MarkColumn, { value: MarkFilter; label: string }[]> = {
   my_day: [{ value: 'any', label: 'Any' }, { value: 'with', label: 'In My Day' }, { value: 'without', label: 'Not in My Day' }],
   notes: [{ value: 'any', label: 'Any' }, { value: 'with', label: 'Has notes' }, { value: 'without', label: 'No notes' }],
   repeats: [{ value: 'any', label: 'Any' }, { value: 'with', label: 'Repeats' }, { value: 'without', label: 'Does not repeat' }]
-}
-
-// A group filter is empty for any tag, "none" for tasks without one, or a tag id that matches that tag and the tags below it.
-export interface TableFilters {
-  title: string
-  dates: Partial<Record<DateColumn, DateFilter>>
-  duration: DurationFilter
-  streak: StreakFilter
-  marks: Partial<Record<MarkColumn, MarkFilter>>
-  group_tag_ids: Record<string, string>
 }
 
 export const NO_TAG_FILTER = 'none'
