@@ -113,6 +113,62 @@ describe('the frame', () => {
   })
 })
 
+describe('moving tags in the sidebar', () => {
+  // Context and Places hold plain tags, Views and Soon rule tags.
+  async function show_groups() {
+    const groups = [
+      group,
+      make_group({ id: 'places', name: 'Places', position: 1 }),
+      make_group({ id: 'views', name: 'Views', position: 2, is_rule: true }),
+      make_group({ id: 'soon', name: 'Soon', position: 3, is_rule: true })
+    ]
+    const rule = { match: 'all' as const, conditions: [] }
+    const all_tags = [
+      ...tags,
+      make_tag({ id: 'town', group_id: 'places', name: 'Town', position: 1 }),
+      make_tag({ id: 'late', group_id: 'views', name: 'Late', position: 1, rule }),
+      make_tag({ id: 'due', group_id: 'soon', name: 'Due', position: 1, rule })
+    ]
+    const bridge = install_fake_bridge({ tasks, tags: all_tags, tag_groups: groups, settings: { launch_view: 'all' } })
+    render(<AppView pages={app_pages} />)
+    await screen.findByRole('heading', { name: 'All tasks' })
+    return bridge
+  }
+
+  function drag_tag(name: string, onto: string): void {
+    const tree = within(screen.getByRole('tree', { name: 'Tags' }))
+    const row = (text: string) => tree.getByText(text).closest('.tree-row')!
+    fireEvent.dragStart(row(name), { dataTransfer: { setData: () => {}, setDragImage: () => {}, effectAllowed: 'move' } })
+    fireEvent.dragOver(row(onto), { dataTransfer: {} })
+    fireEvent.drop(row(onto), { dataTransfer: {} })
+  }
+
+  test('a plain tag dropped into a tag of another plain group moves to that group', async () => {
+    const { tasks_api } = await show_groups()
+
+    drag_tag('Town', 'Work')
+
+    expect(tasks_api.move_tag).toHaveBeenCalledWith('town', 'work', expect.any(Number), 'context')
+  })
+
+  test('a rule tag dropped into a tag of another rule group moves to that group', async () => {
+    const { tasks_api } = await show_groups()
+
+    drag_tag('Due', 'Late')
+
+    expect(tasks_api.move_tag).toHaveBeenCalledWith('due', 'late', expect.any(Number), 'views')
+  })
+
+  test('a tag stays out of a group of the other kind', async () => {
+    const { tasks_api } = await show_groups()
+
+    drag_tag('Due', 'Work')
+    drag_tag('Town', 'Late')
+
+    expect(tasks_api.move_tag).not.toHaveBeenCalled()
+  })
+})
+
 // ============================================================================
 // Table
 // ============================================================================

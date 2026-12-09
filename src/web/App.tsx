@@ -857,9 +857,27 @@ export function use_tasks_chrome(parts: readonly string[]): AppChrome {
     if (remaining_view !== selected_view) select_view(remaining_view)
   }
 
-  function move_tag(tag: Tag, move: TreeMove): void {
-    set_tags((current_tags) => current_tags.map((each) => (each.id === tag.id ? { ...each, ...move } : each)).sort(by_position))
-    void calls().move_tag(tag.id, move.parent_id, move.position)
+  // A tag moved into another group takes its sub-tags along; in a one-tag-per-task group it wins over the tags a task already held there.
+  function move_tag(tag: Tag, move: TreeMove, group_id: string = tag.group_id): void {
+    const moved_ids = group_id === tag.group_id ? new Set<string>() : subtree_ids(tag.id, tags)
+    const target_ids = new Set([...moved_ids, ...tags.filter((each) => each.group_id === group_id).map((each) => each.id)])
+    const is_single_choice = moved_ids.size > 0 && (tag_groups.find((group) => group.id === group_id)?.is_single_choice ?? false)
+    const moved_in_order = [tag.id, ...tags.filter((each) => moved_ids.has(each.id) && each.id !== tag.id).sort(by_position).map((each) => each.id)]
+
+    set_tags((current_tags) =>
+      current_tags
+        .map((each) => (each.id === tag.id ? { ...each, ...move, group_id } : moved_ids.has(each.id) ? { ...each, group_id } : each))
+        .sort(by_position)
+    )
+    if (is_single_choice) {
+      set_tasks((current_tasks) =>
+        current_tasks.map((task) => {
+          const kept_id = moved_in_order.find((id) => task.tag_ids.includes(id))
+          return kept_id ? { ...task, tag_ids: task.tag_ids.filter((id) => id === kept_id || !target_ids.has(id)) } : task
+        })
+      )
+    }
+    void calls().move_tag(tag.id, move.parent_id, move.position, group_id === tag.group_id ? null : group_id)
   }
 
   // ==========================================================================

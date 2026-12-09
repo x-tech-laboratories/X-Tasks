@@ -118,7 +118,7 @@ export const tasks_feature = define_feature({
     add_tag: call('Adds a tag to a group, under a parent tag when given.', [['name', text], ['group_id', text], ['parent_id', text_or_null], ['rule', object_or_null], ['color', text_or_null], ['icon', text_or_null], ['shows_on_rows', flag]]),
     update_tag: call("Sets a tag's name, rule, colour, icon and whether it shows on rows.", [['tag_id', text], ['name', text], ['rule', object_or_null], ['color', text_or_null], ['icon', text_or_null], ['shows_on_rows', flag]]),
     remove_tag: call('Deletes a tag and its sub-tags; tasks stay.', [['tag_id', text]], { destructive: true }),
-    move_tag: call('Moves a tag under a parent tag, or to the top of its group with null, at a position.', [['tag_id', text], ['parent_id', text_or_null], ['position', number]]),
+    move_tag: call('Moves a tag under a parent tag, or to the top of its group with null, at a position; into another group of its kind when given one, its sub-tags along.', [['tag_id', text], ['parent_id', text_or_null], ['position', number], ['group_id', text_or_null]]),
     ...task_item_api
   }
 })

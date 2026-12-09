@@ -27,7 +27,9 @@ Each plain group also appears as a section in a task's details, and as a column 
   inside**). Tags nest as deeply as you like.
 - **Edit** a tag (**Edit tag…**) to rename it, pick a colour and an emoji icon, and choose whether it shows on task
   rows. A tag left off rows still filters and still shows in the sidebar and the task's details.
-- **Move or nest** tags by dragging them in the sidebar.
+- **Move or nest** tags by dragging them in the sidebar, within their group or into another group of the same type
+  (plain to plain, rules to rules). A tag's sub-tags move with it, and tasks keep the tags they had. Moved into a
+  one-tag-per-task group, the tag wins: a task holding it drops the group's other tag.
 - **Delete** a tag from its menu. Its sub-tags are deleted too; tasks are kept. X-Tasks asks first, unless you turn
   off **Ask before deleting a tag**.
 
