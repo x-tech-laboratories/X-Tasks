@@ -92,8 +92,6 @@ export const app = define_app({
   history_days: 0,
   features: [{ ...tasks_feature, on_open: send_older_history }],
   tools: task_tools,
-  // Each call stays its own MCP tool, as before X-App's search listing became the default.
-  mcp_listing: 'all',
   settings_knows: (key) => OLDER_SETTING_KEYS.includes(key),
   upgrade_layout: tasks_layout
 })

@@ -250,11 +250,12 @@ describe('item tools over MCP', () => {
 
   const call = (name: string, args: Record<string, unknown>): Promise<unknown> => test_server.call_tool(name, args)
 
-  it('offers the five calls as read-only tools beside the existing ones', async () => {
-    const { tools } = (await test_server.mcp('tools/list')) as { tools: { name: string; annotations?: { readOnlyHint?: boolean } }[] }
+  it('offers the five calls as read-only tools beside the existing ones, found by search_tools', async () => {
+    const result = (await test_server.mcp('tools/call', { name: 'search_tools', arguments: {} })) as { content: { text: string }[] }
+    const { tools } = JSON.parse(result.content[0]!.text) as { tools: { name: string; reads_only: boolean }[] }
     const by_name = new Map(tools.map((tool) => [tool.name, tool]))
 
-    for (const name of ['list_item_kinds', 'search_items', 'get_items', 'list_item_changes', 'get_item_texts']) expect(by_name.get(name)?.annotations?.readOnlyHint).toBe(true)
+    for (const name of ['list_item_kinds', 'search_items', 'get_items', 'list_item_changes', 'get_item_texts']) expect(by_name.get(name)?.reads_only).toBe(true)
     expect(by_name.has('list_tasks')).toBe(true)
   })
 

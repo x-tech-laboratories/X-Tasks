@@ -110,6 +110,10 @@ X-app answers, `list_item_kinds`, `search_items`, `get_items` and `list_item_cha
 gives a task's whole notes as Markdown, are tools there too, and calls
 on the server's API that a read-only token may make.
 
+An assistant sees three tools rather than one per call, so their schemas stay out of every conversation:
+`search_tools` finds the calls above by what they do and gives each one's arguments, `run_read_tool` runs one that
+only reads, and `run_tool` runs any of them.
+
 ### Importing Trilium notes
 
 `scripts/import_trilium_note.mjs` copies Trilium task notes in through this endpoint and Trilium's own

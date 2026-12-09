@@ -86,9 +86,14 @@ describe('the MCP endpoint at /api/mcp', () => {
     expect((await rpc({}, 'tools/list')).statusCode).toBe(401)
   })
 
-  it("lists X-Tasks's tools, not the page's calls, with a signed-in token", async () => {
-    const listed = await rpc(device, 'tools/list')
-    const names = (JSON.parse(/^data: (.+)$/m.exec(listed.body)?.[1] ?? listed.body) as { result: { tools: { name: string }[] } }).result.tools.map((tool) => tool.name)
+  // Clients see three tools and find X-Tasks's own through search_tools, so their schemas stay out of every conversation.
+  it("lists the search tools, and finds X-Tasks's tools, not the page's calls, with a signed-in token", async () => {
+    const result_of = (body: string) => (JSON.parse(/^data: (.+)$/m.exec(body)?.[1] ?? body) as { result: Record<string, any> }).result
+    const listed = result_of((await rpc(device, 'tools/list')).body).tools.map((tool: { name: string }) => tool.name)
+    expect(listed.sort()).toEqual(['run_read_tool', 'run_tool', 'search_tools'])
+
+    const searched = result_of((await rpc(device, 'tools/call', { name: 'search_tools', arguments: {} })).body)
+    const names = JSON.parse(searched.content[0].text).tools.map((tool: { name: string }) => tool.name)
     expect(names).toEqual(expect.arrayContaining(['list_tasks', 'add_task', 'update_task', 'complete_task', 'get_item_texts']))
     expect(names).not.toContain('set_task_title')
   })
@@ -99,8 +104,10 @@ describe('the MCP endpoint at /api/mcp', () => {
   })
 
   it('lets a read-only token run the tools that only read', async () => {
-    expect((await rpc(reader, 'tools/call', { name: 'list_timers', arguments: {} })).statusCode).toBe(200)
-    const refused = await rpc(reader, 'tools/call', { name: 'add_task', arguments: { title: 'No' } })
+    const read = await rpc(reader, 'tools/call', { name: 'run_read_tool', arguments: { name: 'list_timers', arguments: {} } })
+    expect(read.statusCode).toBe(200)
+    expect(read.body).not.toContain('"isError":true')
+    const refused = await rpc(reader, 'tools/call', { name: 'run_tool', arguments: { name: 'add_task', arguments: { title: 'No' } } })
     expect(refused.body).toContain('This token can only read.')
   })
 })

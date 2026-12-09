@@ -28,7 +28,7 @@ export interface TestServer {
   cookie: string
   // One MCP request, as a signed-in client speaking the 2025 protocol makes it.
   mcp: (method: string, params?: unknown) => Promise<Record<string, unknown>>
-  // One tool's answer, parsed, or its failure thrown.
+  // One tool's answer, run through run_tool as a client of the search listing runs it, parsed, or its failure thrown.
   call_tool: (name: string, args?: Record<string, unknown>) => Promise<any>
 }
 
@@ -60,7 +60,7 @@ export async function start_test_server(web_folder = '/nonexistent'): Promise<Te
   }
 
   async function call_tool(name: string, args: Record<string, unknown> = {}): Promise<any> {
-    const result = (await mcp('tools/call', { name, arguments: args })) as { isError?: boolean; content: { text: string }[] }
+    const result = (await mcp('tools/call', { name: 'run_tool', arguments: { name, arguments: args } })) as { isError?: boolean; content: { text: string }[] }
     const text = result.content[0]!.text
     if (result.isError) throw new Error(text)
     return text === 'done' ? undefined : JSON.parse(text)
