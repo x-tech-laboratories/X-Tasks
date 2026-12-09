@@ -695,17 +695,24 @@ describe('the task details', () => {
 
     fireEvent.click(screen.getByText('Outline'))
     const details = await screen.findByRole('complementary', { name: 'Task details' })
-    const parent = within(details).getByRole('combobox', { name: 'Parent' }) as HTMLSelectElement
-    expect(parent.value).toBe('report')
-    expect((within(parent).getByRole('option', { name: /Outline/ }) as HTMLOptionElement).disabled).toBe(true)
+    const parent = within(details).getByRole('combobox', { name: 'Parent' }) as HTMLInputElement
+    expect(parent.value).toBe('Write report')
+
+    // The field searches the tasks as it is typed into; the task itself is greyed and cannot be picked.
+    fireEvent.focus(parent)
+    fireEvent.change(parent, { target: { value: 'outl' } })
+    expect(screen.getByRole('option', { name: 'Outline' }).getAttribute('aria-disabled')).toBe('true')
 
     fireEvent.change(parent, { target: { value: 'milk' } })
+    fireEvent.keyDown(parent, { key: 'Enter' })
     await waitFor(() => expect(tasks_api.move_task).toHaveBeenLastCalledWith('outline', 'milk', 2))
-    expect(parent.value).toBe('milk')
+    await waitFor(() => expect(parent.value).toBe('Buy milk'))
 
-    fireEvent.change(parent, { target: { value: '' } })
+    fireEvent.focus(parent)
+    fireEvent.mouseDown(screen.getByRole('option', { name: 'None' }))
     await waitFor(() => expect(tasks_api.move_task).toHaveBeenLastCalledWith('outline', null, expect.any(Number)))
-    expect(parent.value).toBe('')
+    await waitFor(() => expect(parent.value).toBe(''))
+    expect(parent.placeholder).toBe('None')
   })
 })
 

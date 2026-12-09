@@ -196,6 +196,7 @@ export function TaskDetail({
           <label className="field">
             <span className="field-label">Parent</span>
             <TreeSelect
+              searchable
               label="Parent"
               items={tasks}
               name_of={(each) => each.title}
