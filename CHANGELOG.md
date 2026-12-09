@@ -8,6 +8,8 @@ releases before 1.1.0 were `v1.0.<build>`, up to `v1.0.167`.
 
 ### Added
 
+- The task details' Parent field is searchable: typing narrows the tasks under their parents, arrows and Enter pick
+  one, and None stays the first row
 - Saved views: each view and tag selection keeps any number of named sets of the table's sort and filters and the
   grouping, picked from a list at the top of the view, with Save view, Save as new, Rename, Revert and Delete
 - Tags drag between filter groups of the same type in the sidebar, plain to plain and rules to rules, taking their
