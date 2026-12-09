@@ -70,6 +70,7 @@ releases before 1.1.0 were `v1.0.<build>`, up to `v1.0.167`.
 
 ### Changed
 
+- A search shows every subtask of each task it finds, at every depth, so finding a project shows its whole outline
 - The database file shrinks on disk too: on X-App 0.120.0 it is vacuumed when it opens, after a restore and
   once a day whenever a tenth of it is empty space
 - The database is much smaller: on X-App 0.119.0 each task version keeps one sync record rather than one per field,
