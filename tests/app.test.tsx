@@ -204,6 +204,53 @@ describe('the table layout', () => {
 })
 
 // ============================================================================
+// Saved views
+// ============================================================================
+
+describe('saved views', () => {
+  const by_title = { id: 'by_title', name: 'By title', sort: [{ column: 'title', is_descending: true }], filters: { title: '', dates: {}, duration: 'any', streak: 'any', marks: {}, group_tag_ids: {} }, grouping: 'none' }
+  const row_titles = () => within(screen.getByRole('table')).getAllByRole('row').slice(1).map((row) => row.textContent ?? '')
+
+  test('the open one sorts the table its way, and a change waits for Save view', async () => {
+    const { settings_api } = await show_app({ task_layout: 'table', saved_views: { all: [by_title] }, open_saved_views: { all: 'by_title' } } as never)
+
+    expect(row_titles()[0]).toContain('Write report')
+    expect((screen.getByRole('combobox', { name: 'Saved view' }) as HTMLSelectElement).value).toBe('by_title')
+    expect(screen.queryByRole('button', { name: 'Save view' })).toBeNull()
+
+    fireEvent.click(within(screen.getByRole('table')).getByRole('button', { name: /^Task/ }))
+    expect(settings_api.set_setting).not.toHaveBeenCalledWith('table_sort', expect.anything())
+    expect(row_titles()[0]).toContain('Buy milk')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save view' }))
+    expect(settings_api.set_setting).toHaveBeenCalledWith('saved_views', { all: [{ ...by_title, sort: [] }] })
+  })
+
+  test('picking Default goes back to the view\'s own sort', async () => {
+    const { settings_api } = await show_app({ task_layout: 'table', saved_views: { all: [by_title] }, open_saved_views: { all: 'by_title' } } as never)
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Saved view' }), { target: { value: '' } })
+
+    expect(settings_api.set_setting).toHaveBeenCalledWith('open_saved_views', {})
+    expect(row_titles()[0]).toContain('Buy milk')
+  })
+
+  test('Save as new view keeps what is on screen under a name and opens it', async () => {
+    const { settings_api } = await show_app({ task_layout: 'table', task_grouping: 'date' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Saved views' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: /Save as new view/ }))
+    const name = await screen.findByRole('textbox', { name: 'Name' })
+    fireEvent.change(name, { target: { value: 'Dated' } })
+    fireEvent.submit(name.closest('form')!)
+
+    const saved = expect.objectContaining({ name: 'Dated', sort: [], grouping: 'date' })
+    expect(settings_api.set_setting).toHaveBeenCalledWith('saved_views', { all: [saved] })
+    expect(settings_api.set_setting).toHaveBeenCalledWith('open_saved_views', { all: expect.any(String) })
+  })
+})
+
+// ============================================================================
 // Board
 // ============================================================================
 
