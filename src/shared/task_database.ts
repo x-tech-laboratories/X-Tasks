@@ -709,8 +709,50 @@ export function remove_tag(database: SqlDatabase, tag_id: string): void {
   write(database, (database) => database.prepare('DELETE FROM tags WHERE id = ?').run(tag_id))
 }
 
-export function move_tag(database: SqlDatabase, tag_id: string, parent_id: string | null, position: number): void {
-  database.prepare('UPDATE tags SET parent_id = ?, position = ? WHERE id = ?').run(parent_id, position, tag_id)
+// A tag given another group takes its sub-tags along, and only into a group of its own kind, rule or plain. In a
+// one-tag-per-task group the moved tag wins, as tagging by hand does: a task holding it drops the group's other tags.
+export function move_tag(database: SqlDatabase, tag_id: string, parent_id: string | null, position: number, group_id: string | null = null): void {
+  write(database, (database) => {
+    const tag = database.prepare('SELECT group_id, rule FROM tags WHERE id = ?').get(tag_id) as { group_id: string; rule: string | null } | undefined
+    if (!tag) throw new Error(`no tag ${tag_id}`)
+    const target_id = group_id ?? tag.group_id
+    if (parent_id !== null) {
+      const parent = database.prepare('SELECT group_id FROM tags WHERE id = ?').get(parent_id) as { group_id: string } | undefined
+      if (parent?.group_id !== target_id) throw new Error(`tag ${parent_id} is not in group ${target_id}`)
+    }
+    database.prepare('UPDATE tags SET parent_id = ?, position = ? WHERE id = ?').run(parent_id, position, tag_id)
+    if (target_id === tag.group_id) return
+
+    const group = database.prepare('SELECT is_rule, is_single_choice FROM tag_groups WHERE id = ?').get(target_id) as
+      { is_rule: number; is_single_choice: number } | undefined
+    if (!group) throw new Error(`no tag group ${target_id}`)
+    if ((group.is_rule === 1) !== (tag.rule !== null)) throw new Error('a tag moves only into a group of its own kind, rule or plain')
+
+    const moved_ids = (
+      database
+        .prepare(
+          `WITH RECURSIVE moved (id) AS (SELECT ? UNION ALL SELECT tags.id FROM tags JOIN moved ON tags.parent_id = moved.id)
+           SELECT moved.id FROM moved JOIN tags ON tags.id = moved.id ORDER BY tags.id = ? DESC, tags.position`
+        )
+        .all(tag_id, tag_id) as { id: string }[]
+    ).map((row) => row.id)
+
+    if (group.is_single_choice === 1) {
+      const held = database
+        .prepare(`SELECT task_id, tag_id FROM task_tags WHERE tag_id IN (${moved_ids.map(() => '?').join(', ')})`)
+        .all(...moved_ids) as { task_id: string; tag_id: string }[]
+      const kept_by_task = new Map<string, string>()
+      for (const id of moved_ids) for (const row of held) if (row.tag_id === id && !kept_by_task.has(row.task_id)) kept_by_task.set(row.task_id, id)
+      const drop = database.prepare(
+        `DELETE FROM task_tags WHERE task_id = ? AND tag_id <> ?
+           AND (tag_id IN (SELECT id FROM tags WHERE group_id = ?) OR tag_id IN (${moved_ids.map(() => '?').join(', ')}))`
+      )
+      for (const [task_id, kept_id] of kept_by_task) drop.run(task_id, kept_id, target_id, ...moved_ids)
+    }
+
+    const regroup = database.prepare('UPDATE tags SET group_id = ? WHERE id = ?')
+    for (const id of moved_ids) regroup.run(target_id, id)
+  })
 }
 
 // ============================================================================

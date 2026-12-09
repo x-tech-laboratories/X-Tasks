@@ -300,7 +300,7 @@ export interface TasksApi {
   add_tag: (name: string, group_id: string, parent_id: string | null, rule: TagRule | null, color: string | null, icon: string | null, shows_on_rows: boolean) => Promise<Tag>
   update_tag: (tag_id: string, name: string, rule: TagRule | null, color: string | null, icon: string | null, shows_on_rows: boolean) => Promise<void>
   remove_tag: (tag_id: string) => Promise<void>
-  move_tag: (tag_id: string, parent_id: string | null, position: number) => Promise<void>
+  move_tag: (tag_id: string, parent_id: string | null, position: number, group_id: string | null) => Promise<void>
 
   // Calls the listener whenever another program changes the database; returns a function that stops listening.
   on_database_changed: (listener: () => void) => () => void

@@ -55,7 +55,7 @@ interface SidebarProps {
   on_add_rule_tag: (group_id: string, parent_id: string | null) => void
   on_edit_tag: (tag: Tag) => void
   on_remove_tag: (tag: Tag) => void
-  on_move_tag: (tag: Tag, move: TreeMove) => void
+  on_move_tag: (tag: Tag, move: TreeMove, group_id: string) => void
   on_tag_task: (task: Task, tag: Tag) => void
 }
 
@@ -149,16 +149,21 @@ export function Sidebar({
   // Moving
   // ==========================================================================
 
-  // A group moves only beside another group; a tag stays in its own group, beside or inside its tags or at the top of the group.
+  // A group moves only beside another group; a tag moves beside or inside the tags of any group of its own kind, rule or
+  // plain, or to the top of that group.
   function can_drop(dragged: SidebarRow, target: SidebarRow, placement: DropPlacement): boolean {
     if (dragged.kind === 'group') return target.kind === 'group' && placement !== 'inside'
-    if (target.kind === 'group') return target.group.id === dragged.tag.group_id && placement === 'inside'
-    return target.tag.group_id === dragged.tag.group_id
+    if (target.kind === 'group' && placement !== 'inside') return false
+    const target_group = target.kind === 'group' ? target.group : tag_groups.find((group) => group.id === target.tag.group_id)
+    return target_group !== undefined && target_group.is_rule === (dragged.tag.rule !== null)
   }
 
+  // A tree parent is a group's id for a tag at the top of that group.
   function move(row: SidebarRow, place: TreeMove): void {
     if (row.kind === 'group') return on_move_tag_group(row.group, place.position)
-    on_move_tag(row.tag, { parent_id: place.parent_id === row.tag.group_id ? null : place.parent_id, position: place.position })
+    const is_group_top = tag_groups.some((group) => group.id === place.parent_id)
+    const group_id = is_group_top ? place.parent_id! : (tags.find((tag) => tag.id === place.parent_id)?.group_id ?? row.tag.group_id)
+    on_move_tag(row.tag, { parent_id: is_group_top ? null : place.parent_id, position: place.position }, group_id)
   }
 
   // A dragged task drops into any tag but a rule tag.
