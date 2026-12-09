@@ -48,8 +48,8 @@ Subtasks **follow their parent**:
 - **Completing** a task completes its subtasks too.
 - **Deleting** a task deletes its subtasks.
 
-Rule tags can tell subtasks and top-level tasks apart, and can test whether a task still has open subtasks; the
-preset *Actionable* tag uses this to show only the tasks you can work on next.
+Rule tags can tell subtasks and top-level tasks apart, pick out the tasks at any level or the leaves of the tree,
+and can test whether a task still has open subtasks; the preset *Actionable* tag uses this to show only the tasks you can work on next.
 
 ## Filter groups and tags
 
@@ -83,7 +83,8 @@ hand. Each rule tag has a **rule**: a set of conditions, matched by *all* or *an
 - its **status** (done or not), and when it was **completed**;
 - its **start date** and **due date** (overdue, today, within the next N days, not set);
 - whether it **repeats**;
-- whether it is a **subtask** or top-level, and whether it has **open subtasks**;
+- whether it is a **subtask** or top-level, its **level** in the tree (top level, level *N*, *N* or deeper, *N*
+  or higher), whether it is a **leaf** with no subtasks, and whether it has **open subtasks**;
 - whether it has **any tags at all**;
 - what its **title** contains;
 - its **relationships** to other tasks (waits on an open task, has none, linked to one particular task).

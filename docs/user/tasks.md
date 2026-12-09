@@ -41,7 +41,10 @@ The details panel holds these sections, which you can reorder or hide in Setting
 ## Moving and nesting
 
 Drag a task **onto** another to make it a subtask, or **above or below** it to put it beside it. Drag it onto a sidebar
-tag to tag it. Click the arrow beside a task to fold or unfold its subtasks.
+tag to tag it. Click the arrow beside a task to fold or unfold its subtasks. **Collapse all** and **Expand all** above
+the list fold or open every task at once, and once tasks nest three or more deep, **Show levels** opens the tree to a
+depth: the top level alone, the first few levels, or all of them, folding every task below that level. To list only
+the tasks at one level instead, use a rule tag with a [Level condition](/user/tags-and-filters/#conditions).
 
 ## Dates, durations and repeats
 

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
-import type { RuleCondition, TagRule, Task } from '../src/shared/tasks.ts'
-import { rule_matches } from '../src/web/rules.ts'
+import type { LevelCondition, RuleCondition, TagRule, Task } from '../src/shared/tasks.ts'
+import { level_of, rule_matches } from '../src/web/rules.ts'
 import { chain_tag_ids_of } from '../src/web/views.ts'
 import { make_tag, make_task } from './fixtures.ts'
 
@@ -78,5 +78,43 @@ describe('nested condition groups', () => {
 
   test('an empty group matches every task', () => {
     expect(matching({ match: 'all', conditions: [{ kind: 'nested', match: 'any', conditions: [] }] })).toEqual(['work', 'home', 'done_work', 'repeating'])
+  })
+})
+
+// ============================================================================
+// Levels
+// ============================================================================
+
+describe('level conditions', () => {
+  const project = make_task({ id: 'project' })
+  const phase = make_task({ id: 'phase', parent_id: 'project' })
+  const step = make_task({ id: 'step', parent_id: 'phase' })
+  const done_step = make_task({ id: 'done_step', parent_id: 'phase', is_done: true })
+  const loner = make_task({ id: 'loner' })
+  const all_tasks = [project, phase, step, done_step, loner]
+
+  function matching(when: LevelCondition, level = 1): string[] {
+    const rule: TagRule = { match: 'all', conditions: [{ kind: 'level', when, level }] }
+    return all_tasks.filter((task) => rule_matches(rule, task, all_tasks, chain_tag_ids_of(task, all_tasks), [])).map((task) => task.id)
+  }
+
+  test('a task is at level 1 at the top and one deeper for each task above it', () => {
+    expect(all_tasks.map((task) => level_of(task, all_tasks))).toEqual([1, 2, 3, 3, 1])
+  })
+
+  test('top level finds the tasks with no parent', () => {
+    expect(matching('top')).toEqual(['project', 'loner'])
+  })
+
+  test('a level finds the tasks on it, at or below it, or at or above it', () => {
+    expect(matching('at', 2)).toEqual(['phase'])
+    expect(matching('at', 3)).toEqual(['step', 'done_step'])
+    expect(matching('at_least', 2)).toEqual(['phase', 'step', 'done_step'])
+    expect(matching('at_most', 2)).toEqual(['project', 'phase', 'loner'])
+  })
+
+  test('leaves have no subtasks, done ones included, and branches have some', () => {
+    expect(matching('leaf')).toEqual(['step', 'done_step', 'loner'])
+    expect(matching('branch')).toEqual(['project', 'phase'])
   })
 })

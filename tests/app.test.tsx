@@ -201,6 +201,26 @@ describe('the table layout', () => {
 
     expect(settings_api.set_setting).toHaveBeenCalledWith('collapsed_task_ids', ['report'])
   })
+
+  test('Show levels opens a deep tree to the level picked and reads back what is open', async () => {
+    const deep_tasks = [...tasks, make_task({ id: 'intro', title: 'Intro', parent_id: 'outline', position: 1 })]
+    const { settings_api } = install_fake_bridge({ tasks: deep_tasks, tags, tag_groups: [group], settings: { launch_view: 'all', task_layout: 'table' } })
+    render(<AppView pages={app_pages} />)
+    const select = await screen.findByRole('combobox', { name: 'Show levels' })
+    expect((select as HTMLSelectElement).value).toBe('3')
+
+    fireEvent.change(select, { target: { value: '2' } })
+    expect(settings_api.set_setting).toHaveBeenCalledWith('collapsed_task_ids', ['outline'])
+    await waitFor(() => expect((screen.getByRole('combobox', { name: 'Show levels' }) as HTMLSelectElement).value).toBe('2'))
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Show levels' }), { target: { value: '1' } })
+    expect(settings_api.set_setting).toHaveBeenCalledWith('collapsed_task_ids', ['report', 'outline'])
+  })
+
+  test('Show levels is left out while the tree is two levels deep, which Collapse all and Expand all cover', async () => {
+    await show_app({ task_layout: 'table' })
+    expect(screen.queryByRole('combobox', { name: 'Show levels' })).toBeNull()
+  })
 })
 
 // ============================================================================
