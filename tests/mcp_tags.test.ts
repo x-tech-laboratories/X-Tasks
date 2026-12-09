@@ -27,7 +27,7 @@ afterEach(async () => {
 
 // Tools that change tasks tell every page, since no page made the change.
 async function call(name: string, args: Record<string, unknown>): Promise<{ is_error: boolean; text: string; value: any }> {
-  const result = (await test_server.mcp('tools/call', { name, arguments: args })) as { isError?: boolean; content: { text: string }[] }
+  const result = (await test_server.mcp('tools/call', { name: 'run_tool', arguments: { name, arguments: args } })) as { isError?: boolean; content: { text: string }[] }
   const text = result.content[0]!.text
   return { is_error: result.isError === true, text, value: result.isError ? null : JSON.parse(text) }
 }

@@ -76,6 +76,8 @@ releases before 1.1.0 were `v1.0.<build>`, up to `v1.0.167`.
 
 ### Changed
 
+- The MCP endpoints list three tools, `search_tools`, `run_read_tool` and `run_tool`, in place of one per call, as
+  X-App now does by default; an assistant finds a call with `search_tools` and runs it through the other two
 - A search shows every subtask of each task it finds, at every depth, so finding a project shows its whole outline
 - The database file shrinks on disk too: on X-App 0.120.0 it is vacuumed when it opens, after a restore and
   once a day whenever a tenth of it is empty space
