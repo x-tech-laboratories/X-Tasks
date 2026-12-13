@@ -1,4 +1,4 @@
-import type { Settings, TaskLayout, ViewLayout } from '../shared/settings.ts'
+import type { Settings, ViewLayout } from '../shared/settings.ts'
 import type { View } from '../shared/tasks.ts'
 import { view_key } from './grouping.ts'
 
@@ -6,13 +6,7 @@ import { view_key } from './grouping.ts'
 // Choices
 // ============================================================================
 
-export const TASK_LAYOUT_CHOICES: { value: TaskLayout; label: string }[] = [
-  { value: 'list', label: 'List' },
-  { value: 'table', label: 'Table' },
-  { value: 'board', label: 'Board' },
-  { value: 'calendar', label: 'Calendar' },
-  { value: 'gantt', label: 'Gantt' }
-]
+export { TASK_LAYOUT_CHOICES } from '../shared/settings_shown.ts'
 
 // ============================================================================
 // Layouts per view
