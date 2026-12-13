@@ -2,7 +2,7 @@ import { define_feature } from '@x-tech-laboratories/x-app/app/define'
 import type { JsonSchema, MethodSpec } from '@x-tech-laboratories/x-app/api_spec'
 import type { SqlDatabase } from '@x-tech-laboratories/x-app/sql'
 
-import { task_setting_specs } from './settings.ts'
+import { task_shown_specs } from './settings_shown.ts'
 import * as store from './task_database.ts'
 import { task_item_api, task_item_methods } from './task_items.ts'
 import { TASK_SYNC_TABLES } from './task_sync.ts'
@@ -35,7 +35,7 @@ export const tasks_feature = define_feature({
   id: 'tasks',
   migrations: store.task_migrations,
   tables: TASK_SYNC_TABLES,
-  settings: task_setting_specs,
+  settings: task_shown_specs,
   histories: [task_history],
   methods: {
     list_tasks: (database: SqlDatabase) => store.list_tasks(database),
