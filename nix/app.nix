@@ -9,6 +9,8 @@
   desktop_comment = "Todo manager";
   desktop_categories = [ "Office" "ProjectManagement" ];
   port = 3918;
+  # The daemon's libp2p sync port, TCP and UDP, which the module's syncPort defaults to and openFirewall opens.
+  sync_port = 23928;
   database_file = "tasks.db";
   sync_example = "https://tasks.example.org/api/";
   link_scheme = "x-tasks";

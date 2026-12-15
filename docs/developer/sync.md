@@ -5,7 +5,7 @@ sidebar:
 ---
 
 Each desktop daemon, Android install and web server owns a full database and is a **peer** of the others. There is
-no hub: every peer syncs with the peers it is paired with and passes on what it took from the others, so peers that
+no hub: every peer syncs with the peers it is linked with and passes on what it took from the others, so peers that
 never reach each other still end up alike.
 
 ## Cells
@@ -21,22 +21,29 @@ tasks before their tags, completions and time entries.
 ## Peers
 
 X-App's `sync_peer`, which the base app sets up, runs in the desktop daemon, on the phone and in the server.
-Two devices pair through a one-time code that carries the reachable one's address and public key; every call between
-them is then sealed with both devices' keys (tweetnacl's box), so it needs no account or token. Each peer keeps a cursor
-per paired device, exchanges changes on a timer and after local writes, and holds a waiting call open to hear of the
-other's changes at once. The list of paired devices travels with each exchange, so devices are introduced to each other
-and a removal reaches every one.
+Two devices link with **Link a device**: either one asks (or, already in a group, invites), both show the same code
+derived from one-time keys, and the user accepts on both (X-App's `sync_link`). Every call between them is then sealed
+with both devices' keys (tweetnacl's box), so it needs no account or token. Each peer keeps a cursor per linked device,
+exchanges changes on a timer and after local writes, and holds a waiting call open to hear of the other's changes at
+once. The list of linked devices travels with each exchange, so devices are introduced to each other and a removal
+reaches every one.
 
-| Who answers         | Where                                   | Turned on by                                       |
-| :------------------ | :-------------------------------------- | :------------------------------------------------- |
-| the web server      | `api/sync/peer`, open without sign-in   | always; the config's `sync_address` names its address |
-| The desktop daemon  | its own port, announced by mDNS         | **Let other devices connect** (`sync-listening.json`) |
-| A phone             | nobody; it reaches out                  |                                                    |
+The calls travel over [js-libp2p](https://libp2p.io) (X-App's `peer_node` and `peer_wire`): each daemon is a libp2p node
+whose peer ID comes from `sync-peer-key` beside the database, streams are Noise-encrypted, devices find each other by
+mDNS, and a reachable daemon relays for one that cannot be reached. The sync port is **23928** (`ports.peer` in
+`src/app.ts`); X-App keeps every app's from 10000 to 32767, and `X_TASKS_PEER_PORT` or Settings change it.
 
-The server's own pairing calls are at `api/sync/<call>`, which only an admin may make. Each device keeps its keys
-and paired devices in `sync-peers.json` beside the database, or in local storage on a phone.
+| Who answers                   | Where                                                    | Turned on by                                       |
+| :---------------------------- | :------------------------------------------------------- | :------------------------------------------------- |
+| The desktop daemon            | port 23928: TCP for daemons, WebRTC-Direct (UDP) for phones | **Let other devices connect**, on unless turned off (`sync-listening.json`) |
+| The web server (headless daemon) | the same node on the same port                       | always; `sync_port` in its config or the NixOS module's `syncPort` |
+| A phone                       | nobody; it dials out over WebRTC-Direct                  |                                                    |
 
-A restore runs `forget_history`: the copy starts a new generation and makes each paired device match it once, removing
+Each device keeps its keys and linked devices in `sync-peers.json` beside the database, or in local storage on a
+phone. `POST /api/device/get_sync_status` on the daemon's socket shows the node's addresses, each ending in `/p2p/`
+and its peer ID.
+
+A restore runs `forget_history`: the copy starts a new generation and makes each linked device match it once, removing
 what the backup did not have. The receiving device backs itself up first.
 
 ## What is synced

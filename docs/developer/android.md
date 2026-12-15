@@ -5,7 +5,9 @@ sidebar:
 ---
 
 The Android app is the same page inside a Capacitor WebView. It keeps its own database on the phone — SQLite compiled
-to WebAssembly, saved in the app's storage after each change — and syncs with its paired devices as the desktop app does.
+to WebAssembly, saved in the app's storage after each change — and syncs with its linked devices as the desktop app does.
+The page runs its own libp2p node and reaches daemons over WebRTC-Direct on their sync port, 23928 UDP; it listens
+for nothing itself, so a daemon lists a phone once the phone has connected to it.
 
 ## Building
 
@@ -34,10 +36,11 @@ Without `--user 0`, a Samsung phone also installs it into its Dual Apps profile 
 nix develop ./nix#android-emulator
 x-tasks-emulator &           # starts an Android 36 emulator; its device lives in ~/.local/share/x-tasks/avd
 x-tasks-emulator-install     # builds the app, then installs and opens it on the emulator only
-adb -s emulator-5554 reverse tcp:3918 tcp:3918   # lets the emulator sync with a local server
+adb -s emulator-5554 reverse tcp:3918 tcp:3918   # lets the emulator reach a local server's web UI
 ```
 
-Android only allows https, except to `localhost`, so `adb reverse` is how to test against a local plain-http server.
+Android only allows https, except to `localhost`, so `adb reverse` is how to reach a local plain-http web UI. Sync
+does not go through it: it runs over libp2p on the sync port.
 
 ## Releases
 
@@ -56,5 +59,5 @@ uninstalled before a release build will install.
 - No MCP server.
 - Backups go to a folder picked in the phone's storage.
 - An older database is backed up before its schema is upgraded.
-- Sync needs https, so a server with a private certificate authority needs that authority pasted into the Sync
-  settings, as on the desktop.
+- Sync runs over libp2p and needs no certificate. A daemon's web UI is https only; the app asks to trust a daemon's
+  self-signed certificate the first time it connects, by the fingerprint that daemon's Daemon settings show.

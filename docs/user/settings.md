@@ -85,5 +85,11 @@ Every setting, in the order the Settings page shows them. Defaults are in **bold
 | Database           | Shows where your tasks are stored.                                                                   |
 | Backups            | Back up now, back up daily, how many daily backups to keep, and the list of backups.                 |
 | History            | Delete old history (**off**) and how many days to keep.                                              |
-| Sync               | Server address, access token, and whose tasks to keep. See [Sync](/user/sync-and-backups/#sync).       |
+| Sync               | This device's name, your linked devices and Link a device. See [Sync](/user/sync-and-backups/#sync).    |
 | MCP server         | Desktop only. Lets AI assistants on this computer work with your tasks. See [AI assistants](/user/ai-assistants/). |
+
+## Daemon settings
+
+Folded at the end of Settings. On the desktop: which X-Tasks this window shows, this computer's own or another at its
+https address, and whether web pages on other devices may reach this computer's X-Tasks, always over https and signed in
+with the owner's password. None of it changes [sync](/user/sync-and-backups/#sync) between devices.

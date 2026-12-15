@@ -81,7 +81,7 @@ export const app = define_app({
   data_name: 'tasks',
   database_file: 'tasks.db',
   backup_prefix: 'tasks',
-  ports: { server: 3918, peer: 3928 },
+  ports: { server: 3918, peer: 23928 },
   server_example: 'https://tasks.example.org',
   token_prefix: 'xtk',
   link_scheme: 'x-tasks',

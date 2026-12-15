@@ -18,7 +18,7 @@ import { test_database } from './store.ts'
 // The server for tests
 // ============================================================================
 
-// A made-up password for the throwaway admin these tests sign in as.
+// A made-up password for the throwaway owner these tests sign in as.
 export const test_password = 'a long enough test password'
 
 export interface TestServer {
@@ -32,9 +32,9 @@ export interface TestServer {
   call_tool: (name: string, args?: Record<string, unknown>) => Promise<any>
 }
 
-// The base app's server on the open test database, with one admin signed in.
+// The base app's server on the open test database, with its owner signed in.
 export async function start_test_server(web_folder = '/nonexistent'): Promise<TestServer> {
-  const accounts = new AccountStore({ database: new DatabaseSync(':memory:'), app_name: 'X-Tasks', token_prefix: 'xtk', declared: new Map([['admin', hash_password(test_password)]]) })
+  const accounts = new AccountStore({ database: new DatabaseSync(':memory:'), app_name: 'X-Tasks', token_prefix: 'xtk', owner_password: { hash: hash_password(test_password), identity: 'admin' } })
   const sync = create_sync_peer({
     app: app.id,
     engine: app.sync_engine,
@@ -45,7 +45,7 @@ export async function start_test_server(web_folder = '/nonexistent'): Promise<Te
   const changes = new EventStream()
   const backup_methods = { list_backups: async () => [], create_backup: async () => ({ name: '', created_at: '', size: 0, is_automatic: false }), restore_backup: async () => undefined, remove_backup: async () => undefined, get_backup_schedule: () => ({ automatic: true, to_keep: 14 }), set_backup_schedule: () => undefined }
   const server = await build_server(app, { database: test_database, accounts, web_folder, sync, changes, backup_methods: backup_methods as never })
-  const signed_in = await server.inject({ method: 'POST', url: '/api/login', payload: { name: 'admin', password: test_password } })
+  const signed_in = await server.inject({ method: 'POST', url: '/api/login', payload: { password: test_password } })
   const cookie = signed_in.cookies.map((each) => `${each.name}=${each.value}`).join('; ')
 
   async function mcp(method: string, params: unknown = {}): Promise<Record<string, unknown>> {
