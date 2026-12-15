@@ -29,9 +29,9 @@ const tasks = [
   make_task({ id: 'outline', title: 'Outline', parent_id: 'report', position: 1 })
 ]
 
-// A browser's page signs in to the server first; these tests are signed in as the admin.
+// A browser's page signs in to the server first; these tests are signed in as the owner.
 function sign_in_browser(): void {
-  const me = { name: 'admin', role: 'admin', roles: ['user', 'admin'], access: null, via: 'session', read_only: false, totp_enabled: false, source: 'declared', has_password: true }
+  const me = { via: 'session', read_only: false, totp_enabled: false, source: 'declared', has_password: true }
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(me), { status: 200, headers: { 'content-type': 'application/json' } })))
 }
 
@@ -191,7 +191,7 @@ describe('the table layout', () => {
 
     const wrap = screen.getByRole('table').parentElement
     expect(wrap?.classList.contains('scrolls_sideways')).toBe(true)
-    expect(wrap?.parentElement?.style.getPropertyValue('--table-scrolling-width')).toMatch(/^\d+px$/)
+    expect(wrap?.closest<HTMLElement>('.task_pane')?.style.getPropertyValue('--table-scrolling-width')).toMatch(/^\d+px$/)
   })
 
   test('folding a task saves it among the collapsed tasks', async () => {
