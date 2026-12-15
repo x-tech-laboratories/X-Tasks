@@ -6,6 +6,8 @@ A todo manager built with Electron, React and TypeScript, run by [X-App](https:/
 
 Documentation for users and developers: <https://x-tech-laboratories.github.io/X-Tasks/>, built from [`docs/`](docs/) with the [X-App site framework](https://github.com/x-tech-laboratories/X-App#a-static-site) (`cd docs && npm install && npm run dev`).
 
+What's planned is in [ROADMAP.md](ROADMAP.md) and the [issues](https://github.com/x-tech-laboratories/X-Tasks/issues); what has shipped is in the [release notes](https://github.com/x-tech-laboratories/X-Tasks/releases).
+
 ![All tasks in one list, with projects as nested tasks and plain and rule tags on every row](docs/public/assets/screenshots/all-tasks.png)
 
 | Rule tags | Task history |

@@ -1,87 +1,31 @@
 # Roadmap
 
-What is still to do. Finished work moves to [CHANGELOG.md](CHANGELOG.md).
+Where X-Tasks is heading. Each theme links the issues that make it up; all work is tracked in
+[issues](https://github.com/x-tech-laboratories/X-Tasks/issues), and what has shipped is in the
+[release notes](https://github.com/x-tech-laboratories/X-Tasks/releases).
 
-## Tasks
+## Planning and review
 
-- [ ] Keyboard shortcuts for adding, completing and switching views (Ctrl+Z, Ctrl+A and Escape
-  already work)
-- [ ] Global shortcuts that work from any app, such as adding a task
-- [ ] Attach files, links and images to a task
-- [ ] Archive completed tasks out of the active list
-- [ ] Simple counters and stopwatches for habits, one click from the top bar
-- [ ] Cancel a task: close it without completing it, leaving it out of done counts and reports
-- [ ] Percent complete on a task, following its subtasks, with a progress bar on its row
-- [ ] A colour of a task's own, apart from its tags' colours
-- [ ] A Trash view that keeps deleted tasks to restore one by one or all at once, and takes tasks
-  dropped onto it
-- [ ] Show or hide completed tasks in any view, with completed tasks moved to the bottom
-- [ ] Sort the list layout by priority, date or title, as the table can
-- [ ] Choose whether new tasks go at the top or the bottom of the list
-- [ ] Clickable links in task titles
-- [ ] Copy a task's text from its right-click menu
-- [ ] A window listing every keyboard shortcut
-- [ ] Duplicate a task with its subtasks, links and files
-- [ ] Copy a task and its subtasks as a Markdown checklist
-- [ ] A deadline apart from the planned date, with overdue tasks that have no planned date shown in
-  My Day
-- [ ] Repeats that count from the day a task is done, can be paused, preview their next date and
-  carry their subtasks into each repeat
-
-## Planning
-
-- [ ] Schedule view that lays the day's tasks out in time blocks by their estimates, beside
-  calendar events
-- [ ] End-of-day review of what was done and how long it took, moving what is left on
-- [ ] Rate each day's focus, productivity and mood, with charts on the Reports page
-- [ ] Weekly wrap-up of the week's done tasks and time, and a daily summary table by tag
-- [ ] An Eisenhower matrix board, and boards of columns made from any filters
-- [ ] A notes page for each tag, apart from its tasks
-- [ ] Bookmarks on a tag for links, files and commands, opened from its view
+Plan a day in time blocks beside calendar events, look back at what was done, and see work on boards:
+#157, #158, #159, #160, #161, #162, #163, on X-App's [calendar view](https://github.com/x-tech-laboratories/X-App/issues/382) and
+[board view](https://github.com/x-tech-laboratories/X-App/issues/387).
 
 ## Integrations
 
-- [ ] Import issues from Jira, GitHub, GitLab, Gitea, Forgejo, Redmine, OpenProject, Trello, Linear,
-  ClickUp, Azure DevOps and Nextcloud Deck as tasks, sending status back where the service allows
-- [ ] Show CalDAV and iCal calendar events beside tasks
-- [ ] Import and export tasks as iCalendar (.ics) files, including files dropped onto the window
-- [ ] Sync tasks both ways with CalDAV servers such as Nextcloud
-- [ ] Show Google Calendar events beside tasks, from several accounts
-- [ ] Write scheduled task blocks and tracked work sessions to a CalDAV or Google calendar
-- [ ] Import tasks from Todoist and TickTick
+Bring work in from issue trackers, calendars and other task apps, and send it back:
+#176, #177, #178, #179, #180, #181, #182.
 
-## Tags
+## Sync and sharing
 
-- [ ] Combine Active or Completed with the tag filter, such as Active tasks in Career
+Sync through more places than the server, share tasks with other people and settle conflicting edits:
+#173, with X-App's [sync targets](https://github.com/x-tech-laboratories/X-App/issues/393) and [sharing](https://github.com/x-tech-laboratories/X-App/issues/394).
 
-## App
+## Platforms
 
-- [ ] Show an error when a database call fails instead of leaving the screen out of step
-- [ ] Export and import tasks as JSON
-- [ ] Choose which side the details panel opens on, and whether clicking a row opens its details or
-  folds its subtasks
-- [ ] Reorder and tag tasks by touch, since dragging needs a mouse
-- [ ] Sync through WebDAV, Dropbox or a local file as well as the server, with end-to-end encryption
-- [ ] Plugins
-- [ ] Translations
-- [ ] Share tasks or a tag's tasks with other users on the server, and hand a task to one of them
-- [ ] `x-tasks://` links that add and complete tasks, not only open them
-- [ ] Launcher shortcuts for adding a task and opening My Day, and starting minimised to the tray
-- [ ] A count of due tasks on the app icon
-- [ ] An Android home-screen widget, and adding tasks from text shared to the app
-- [ ] Choose how sync settles an edit made on two devices: the newest edit wins, as now, or a ranked
-  list of devices decides which one takes precedence
-- [ ] Installable desktop packages beyond Nix (in progress on `worktree-desktop-packages`)
-- [ ] User and developer docs on GitHub Pages (in progress on `worktree-github-pages`)
+Feel at home on every device: touch, launchers, the tray, the app icon, Android and system-wide
+shortcuts: #140, #168, #170, #171, #172.
 
-## Quality
+## Plugins and translations
 
-- [ ] Tests for the database queries; the schema migrations and the upgrade backup have some
-
-## Research
-
-- [ ] Review Task Coach for features
-- [ ] Review Planner for features
-- [ ] Review Trilium addons for features
-- [ ] Review Errands for features (a first pass against 51.0.6 added the items above; recheck items
-  from 46.x and earlier as the C rewrite brings them back)
+Let others extend X-Tasks through X-App's plugin host, and make every screen
+[translatable](https://github.com/x-tech-laboratories/X-App/issues/381).
