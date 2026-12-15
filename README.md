@@ -136,19 +136,20 @@ changes something.
 
 ```sh
 npm run build                                   # the web page, in out/web
-npm run hash-password -- admin admins           # an admin in the accounts file
+npm run hash-password -- owner.hash            # the owner's password
 printf '{ "database": "server/tasks.db", "backups_folder": "server/backups" }' > server.json
-X_TASKS_CONFIG=server.json X_TASKS_PASSWORD_HASH_FILE=admins npm start
+X_TASKS_CONFIG=server.json X_TASKS_PASSWORD_HASH_FILE=owner.hash npm start
 nix build ./nix                                 # the packaged server, in ./result/bin/x-tasks
 ```
 
-Browsers sign in with a name and password, the X-App accounts every X-app shares, kept in `accounts.db` beside the
-database. The admins come from the accounts file `X_TASKS_PASSWORD_HASH_FILE` names; they add other users under
-Settings. Unless "Keep me signed in" is ticked, a session ends when the browser closes; ticked, it lasts until it is
-signed out from Your account (`#/account`), where each user also changes their password, turns on a second factor, sees
-where they are signed in and makes tokens, which start `xtk_`.
+An install has one owner and no other users. Browsers sign in with the owner's password alone, from the file
+`X_TASKS_PASSWORD_HASH_FILE` names, and an older accounts file with several lines signs in with the first. Unless
+"Keep me signed in" is ticked, a session ends when the browser closes; ticked, it lasts until it is signed out from
+Your account (`#/account`), where the owner also changes the password, turns on a second factor, sees where they are
+signed in and makes tokens, which start `xtk_`.
 
-Sync needs no account: devices pair with each other, as [Sync](#sync) sets out. Other programs send a
+Sync needs no account: the server is one more device that links with the others, as [Sync](#sync) sets out, on port
+23928 (TCP and UDP), or `X_TASKS_PEER_PORT`. Other programs send a
 token made on Your account as an `Authorization: Bearer` header and call `POST /api/call/<call>` with the
 arguments as a JSON array or by name as a JSON object; `/api/openapi.json` describes every call.
 
@@ -158,12 +159,14 @@ On NixOS, import the flake's module (`github:x-tech-laboratories/X-Tasks?dir=nix
 imports = [ x-tasks.nixosModules.default ];
 services.x-tasks = {
   enable = true;
-  adminsFile = "/run/secrets/x-tasks-admins";
+  adminsFile = "/run/secrets/x-tasks-owner";
+  openFirewall = true;   # the web UI's port, and syncPort (23928) on TCP and UDP
 };
 ```
 
 It keeps its database and backups in `/var/lib/x-tasks-server`, where the server kept them before it ran on X-App,
-and the older `services.x-tasks-server` options, `passwordHashFile` among them, still set it.
+and the older `services.x-tasks-server` options, `passwordHashFile` among them, still set it. `syncPort` moves the
+sync port.
 
 A `view` in the address opens that view instead of the launch view, without changing the saved
 one: a built-in view such as `?view=my_day`, `upcoming`, `all`, `active`, `completed`, `reports`,
@@ -186,23 +189,26 @@ and the whole app below 700 pixels uses the phone layout, where each task's date
 ## Sync
 
 Every copy of the tasks, on the desktop, a phone or a server, works offline and syncs with the
-devices it is paired with. On a device the other can reach (a server, or a desktop with **Let other
-devices connect** on), press **Show pairing code** under **Sync** in Settings, and enter the code on
-the other device. The two copies merge, and the devices each knew are introduced to each other.
+devices it is linked with, over [js-libp2p](https://libp2p.io) through X-App. Press **Link a device**
+under **Sync** in Settings, pick the other device from those found on the network (or type its
+address), and check that both show the same code. The two copies merge, and the devices each knew are
+introduced to each other. A computer or server syncs on port **23928**, TCP for computers and UDP for phones,
+which a firewall must let in; it was 3928 before X-App 0.188. Devices paired before stay linked.
 
 Each value a task, tag or setting holds is synced on its own, and the latest edit of it wins, so
 editing a task's title on one device and its notes on another keeps both. A subtask added under a
 task deleted elsewhere goes too. Window layout, the MCP endpoint and backup settings stay with each
-device. The device's keys and paired devices are kept in `sync-peers.json` beside the database.
+device. The device's keys and linked devices are kept in `sync-peers.json`, and its libp2p key in
+`sync-peer-key`, beside the database.
 
-Restoring a backup, on a device or the server, makes every paired device match the restored copy,
+Restoring a backup, on a device or the server, makes every linked device match the restored copy,
 each backing itself up first.
 
 ## Android
 
 The Android app is the same page inside a Capacitor WebView. It keeps its own database on the
 phone, SQLite compiled to WebAssembly and saved in the app's storage after each change, and syncs
-with its paired devices under **Sync** in Settings, as the desktop app does. On a narrow screen the
+with its linked devices under **Sync** in Settings, as the desktop app does. On a narrow screen the
 sidebar becomes a drawer behind the menu button, and a task's details fill the screen.
 
 A phone has no daemon, so the app hands Android its notices ahead of time through Capacitor's local notifications
@@ -245,11 +251,10 @@ in `~/.local/share/x-tasks/signing` and uploads them as repository secrets. Back
 Android installs an update only if it carries the same key. A debug build carries a different key,
 so it must be uninstalled before a release build will install.
 
-Android only allows https, so the server must sit behind TLS; plain http works only to `localhost`,
-for testing through `adb reverse tcp:3918 tcp:3918`. For a server whose certificate comes from a
-private or self-signed authority, paste that authority's PEM certificate under **Trusted certificate
-authority** in the Sync settings; the app then accepts certificates it signed, and still refuses
-expired ones or ones for another host. The phone keeps no backups of its
+Sync reaches daemons over WebRTC-Direct and needs no certificate. A daemon's web UI is https only:
+plain http works only to `localhost`, for testing through `adb reverse tcp:3918 tcp:3918`, and the
+app asks to trust a daemon's self-signed certificate the first time it connects, by the fingerprint
+that daemon's Daemon settings show. The phone keeps no backups of its
 own; before another device's restore replaces its tasks it saves its old ones in the app's storage.
 
 ## Selecting several tasks
