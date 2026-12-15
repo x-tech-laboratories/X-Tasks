@@ -31,7 +31,7 @@ function versions(database: DatabaseSync): Record<string, number> {
 
 describe('the app', () => {
   it('keeps its ports, token prefix, link scheme and MCP port', () => {
-    expect(app).toMatchObject({ id: 'x-tasks', ports: { server: 3918, peer: 3928 }, token_prefix: 'xtk', link_scheme: 'x-tasks', local_mcp: { default_port: 3917 }, database_file: 'tasks.db' })
+    expect(app).toMatchObject({ id: 'x-tasks', ports: { server: 3918, peer: 23928 }, token_prefix: 'xtk', link_scheme: 'x-tasks', local_mcp: { default_port: 3917 }, database_file: 'tasks.db' })
   })
 
   it('offers its own tools over MCP, and the page its own calls', () => {
