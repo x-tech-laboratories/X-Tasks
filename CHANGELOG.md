@@ -80,6 +80,12 @@ releases before 1.1.0 were `v1.0.<build>`, up to `v1.0.167`.
 
 ### Changed
 
+- **Breaking:** devices sync over libp2p on port 23928 (TCP and UDP), not 3928. Update every device at once,
+  then open 23928 in the firewall (NixOS: `syncPort`, opened by `openFirewall`). Linked devices find each other again.
+- **Breaking:** an install has one owner, signed in with a password only; there are no other users.
+- Sync settings: link a device by comparing codes on both, give a device a list of addresses, and the old
+  Connections are folded into Daemon settings (X-App 0.188).
+
 - The MCP endpoints list three tools, `search_tools`, `run_read_tool` and `run_tool`, in place of one per call, as
   X-App now does by default; an assistant finds a call with `search_tools` and runs it through the other two
 - A search shows every subtask of each task it finds, at every depth, so finding a project shows its whole outline
