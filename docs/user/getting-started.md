@@ -34,7 +34,7 @@ path under **Storage**.
 ## Web browser
 
 If you or someone you trust runs an X-Tasks server (see [Web server](/developer/web-server/)), open its address
-in a browser and sign in with its access token. Every page open on the server updates by itself when anything
+in a browser and sign in with its owner's password. Every page open on the server updates by itself when anything
 changes, from another browser, the desktop app or a phone.
 
 In a browser the app follows your system's light or dark theme.
