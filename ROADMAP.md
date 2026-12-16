@@ -15,10 +15,10 @@ Plan a day in time blocks beside calendar events, look back at what was done, an
 Bring work in from issue trackers, calendars and other task apps, and send it back:
 #176, #177, #178, #179, #180, #181, #182.
 
-## Sync and sharing
+## Sync
 
-Sync through more places than the server, share tasks with other people and settle conflicting edits:
-#173, with X-App's [sync targets](https://github.com/x-tech-laboratories/X-App/issues/393) and [sharing](https://github.com/x-tech-laboratories/X-App/issues/394).
+Sync through more places than the server and settle conflicting edits: #173, with X-App's
+[sync targets](https://github.com/x-tech-laboratories/X-App/issues/393).
 
 ## Platforms
 
