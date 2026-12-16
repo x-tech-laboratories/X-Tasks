@@ -28,9 +28,9 @@
     "icons": "x-app-icons"
   },
   "dependencies": {
-    "@capacitor/app": "^8.1.2",
-    "@capacitor/core": "^8.6.3",
-    "@capacitor/local-notifications": "^8.3.1",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/local-notifications": "^9.0.0",
     "@fastify/cookie": "^11.1.5",
     "@fastify/cors": "^11.4.3",
     "@fastify/formbody": "^9.0.2",
@@ -40,7 +40,7 @@
     "@peculiar/x509": "^3.1.0",
     "@sqlite.org/sqlite-wasm": "3.53.4-build2",
     "@x-tech-laboratories/halon": "^0.50.0",
-    "@x-tech-laboratories/x-app": "^0.188.0",
+    "@x-tech-laboratories/x-app": "^0.208.0",
     "diff": "^9.0.0",
     "fastify": "^5.12.9",
     "force-graph": "^1.52.1",
@@ -51,8 +51,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@capacitor/android": "^8.6.3",
-    "@capacitor/cli": "^8.6.3",
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
     "@resvg/resvg-js": "^2.6.2",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
