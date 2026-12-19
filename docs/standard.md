@@ -33,3 +33,8 @@ as a filter, never as a place tasks are moved to.
 
 Tasks nest with no limit on depth. A project, a checklist or a goal is a task with subtasks, not a kind of thing of
 its own.
+
+## Tags, not fields
+
+Anything a task is categorised by, such as area, priority, context or person, is a filter group of tags that the
+user defines and can change. It is not a fixed field on the task.
