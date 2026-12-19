@@ -4,7 +4,7 @@ description: A todo manager built on one big list of infinitely nested tasks, wi
 template: splash
 hero:
   tagline: A todo manager built on one big list of infinitely nested tasks, with tags for anything you want to track.
-  image: ../resources/icon.svg
+  image: ./public/icon.svg
   actions:
     - text: Read the user guide
       link: /user/
