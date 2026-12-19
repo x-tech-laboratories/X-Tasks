@@ -28,3 +28,8 @@ projects, folders or an inbox.
 
 Every view is a filter over the one list. A feature that needs a new way to group, hide or set tasks apart is built
 as a filter, never as a place tasks are moved to.
+
+## Everything is a task
+
+Tasks nest with no limit on depth. A project, a checklist or a goal is a task with subtasks, not a kind of thing of
+its own.
