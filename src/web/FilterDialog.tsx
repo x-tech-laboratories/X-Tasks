@@ -4,9 +4,9 @@ import { ColorPicker, TreePicker } from '@x-tech-laboratories/x-app/web/react/co
 import { Dialog } from '@x-tech-laboratories/x-app/web/react/dialog'
 import { EmojiField } from '@x-tech-laboratories/x-app/web/react/emoji_picker'
 
-import { EMPTY_RULE, type DueCondition, type LevelCondition, type LinkDirection, type LinkTarget, type RuleCondition, type StartCondition, type Tag, type TagGroup, type TagHolder, type TagRule, type Task } from '../shared/tasks.ts'
+import { EMPTY_RULE, type DueCondition, type LevelCondition, type LinkDirection, type LinkTarget, type RepeatFrequency, type RuleCondition, type StartCondition, type Tag, type TagGroup, type TagHolder, type TagRule, type Task } from '../shared/tasks.ts'
 import type { TaskRelationship } from '../shared/settings.ts'
-import { CONDITION_CHOICES, default_condition, rule_matches, TAG_HOLDER_CHOICES, type ConditionKind } from './rules.ts'
+import { CONDITION_CHOICES, default_condition, rule_matches, rule_refers_to, TAG_HOLDER_CHOICES, type ConditionKind } from './rules.ts'
 import { subtree_ids } from '@x-tech-laboratories/x-app/web/tree'
 import { chain_tag_ids_of, tag_path } from './views.ts'
 
@@ -20,6 +20,13 @@ const DUE_CHOICES: { value: DueCondition; label: string }[] = [
   { value: 'within_days', label: 'is within the next' },
   { value: 'any', label: 'is set' },
   { value: 'none', label: 'is not set' }
+]
+
+const FREQUENCY_CHOICES: { value: RepeatFrequency; label: string }[] = [
+  { value: 'DAILY', label: 'day' },
+  { value: 'WEEKLY', label: 'week' },
+  { value: 'MONTHLY', label: 'month' },
+  { value: 'YEARLY', label: 'year' }
 ]
 
 const START_CHOICES: { value: StartCondition; label: string }[] = [
@@ -48,6 +55,8 @@ interface ConditionChoices {
   groups: TagGroup[]
   tasks: Task[]
   relationships: TaskRelationship[]
+  // The rule filters a rule filter condition may name: never the one being edited, nor one that names it back.
+  rule_filters: Tag[]
 }
 
 interface ConditionRowProps extends ConditionChoices {
@@ -113,7 +122,7 @@ function MatchSelect({ value, on_change }: { value: TagRule['match']; on_change:
 }
 
 function ConditionRow({ condition, on_change, on_remove, ...choices }: ConditionRowProps) {
-  const { tags, groups, tasks, relationships } = choices
+  const { tags, groups, tasks, relationships, rule_filters } = choices
   const plain_tags = tags.filter((tag) => !tag.rule)
   const plain_groups = groups.filter((group) => !group.is_rule)
 
@@ -171,6 +180,26 @@ function ConditionRow({ condition, on_change, on_remove, ...choices }: Condition
       case 'recurring':
         return (
           <TwoWaySelect value={condition.is_recurring} labels={['yes', 'no']} on_change={(is_recurring) => on_change({ ...condition, is_recurring })} />
+        )
+      case 'frequency':
+        return (
+          <select value={condition.freq} onChange={(event) => on_change({ ...condition, freq: event.currentTarget.value as RepeatFrequency })} aria-label="Repeats every">
+            {FREQUENCY_CHOICES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        )
+      case 'filter':
+        return (
+          <>
+            <TwoWaySelect value={condition.is_match} labels={['matches', 'does not match']} on_change={(is_match) => on_change({ ...condition, is_match })} />
+            <select value={condition.tag_id} onChange={(event) => on_change({ ...condition, tag_id: event.currentTarget.value })} aria-label="Rule filter">
+              {!rule_filters.some((tag) => tag.id === condition.tag_id) && <option value={condition.tag_id}>{condition.tag_id === '' ? 'No rule filters yet' : 'Deleted or looping filter'}</option>}
+              {rule_filters.map((tag) => (
+                <option key={tag.id} value={tag.id}>
+                  {tag_path(tag, tags)}
+                </option>
+              ))}
+            </select>
+          </>
         )
       case 'subtask':
         return (
@@ -267,7 +296,7 @@ function ConditionRow({ condition, on_change, on_remove, ...choices }: Condition
     <li className="rule_condition">
       <select
         value={condition.kind}
-        onChange={(event) => on_change(default_condition(event.currentTarget.value as ConditionKind, tags, groups))}
+        onChange={(event) => on_change(default_condition(event.currentTarget.value as ConditionKind, tags, groups, rule_filters))}
         aria-label="Condition"
       >
         {CONDITION_CHOICES.map(({ kind, label }) => <option key={kind} value={kind}>{label}</option>)}
@@ -305,7 +334,7 @@ function ConditionList({ rule, on_change, ...choices }: ConditionListProps) {
   }
 
   function add_condition(kind: ConditionKind): void {
-    on_change({ match: rule.match, conditions: [...rule.conditions, default_condition(kind, choices.tags, choices.groups)] })
+    on_change({ match: rule.match, conditions: [...rule.conditions, default_condition(kind, choices.tags, choices.groups, choices.rule_filters)] })
   }
 
   return (
@@ -370,6 +399,7 @@ export function FilterDialog({ heading, name, rule, color, icon, shows_on_rows, 
   // A rule cannot test for its own tag or the tags below it.
   const own_ids = tag_id ? subtree_ids(tag_id, tags) : new Set<string>()
   const condition_tags = tags.filter((tag) => !own_ids.has(tag.id))
+  const rule_filters = tags.filter((tag) => tag.rule && tag.id !== tag_id && !(tag_id && rule_refers_to(tag.rule, tag_id, tags)))
   const hand_count = tag_id ? tasks.filter((task) => task.tag_ids.includes(tag_id)).length : 0
   const match_count = tasks.filter((task) => rule_matches(rule_draft, task, tasks, chain_tag_ids_of(task, tasks), tags)).length
 
@@ -429,7 +459,7 @@ export function FilterDialog({ heading, name, rule, color, icon, shows_on_rows, 
               of these conditions
             </div>
 
-            <ConditionList rule={rule_draft} on_change={set_rule_draft} tags={condition_tags} groups={groups} tasks={tasks} relationships={relationships} />
+            <ConditionList rule={rule_draft} on_change={set_rule_draft} tags={condition_tags} groups={groups} tasks={tasks} relationships={relationships} rule_filters={rule_filters} />
           </>
         )}
       </form>
