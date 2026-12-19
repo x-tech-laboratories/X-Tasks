@@ -16,6 +16,8 @@ export const CONDITION_CHOICES: { kind: ConditionKind; label: string }[] = [
   { kind: 'start', label: 'Start date' },
   { kind: 'completed_within', label: 'Completed in the last' },
   { kind: 'recurring', label: 'Repeats' },
+  { kind: 'frequency', label: 'Repeats every' },
+  { kind: 'filter', label: 'Rule filter' },
   { kind: 'subtask', label: 'Nesting' },
   { kind: 'level', label: 'Level' },
   { kind: 'open_subtasks', label: 'Open subtasks' },
@@ -32,7 +34,7 @@ export const TAG_HOLDER_CHOICES: { value: TagHolder; label: string }[] = [
 ]
 
 // The condition a row starts as when its kind is picked; a tag or group condition starts on the first plain one.
-export function default_condition(kind: ConditionKind, tags: Tag[], groups: TagGroup[]): RuleCondition {
+export function default_condition(kind: ConditionKind, tags: Tag[], groups: TagGroup[], rule_filters: Tag[] = tags.filter((tag) => tag.rule)): RuleCondition {
   switch (kind) {
     case 'status': return { kind, is_done: true }
     case 'tag': return { kind, tag_id: tags.find((tag) => !tag.rule)?.id ?? '', has_tag: true }
@@ -41,6 +43,8 @@ export function default_condition(kind: ConditionKind, tags: Tag[], groups: TagG
     case 'start': return { kind, when: 'started' }
     case 'completed_within': return { kind, days: 7 }
     case 'recurring': return { kind, is_recurring: true }
+    case 'frequency': return { kind, freq: 'WEEKLY' }
+    case 'filter': return { kind, tag_id: rule_filters[0]?.id ?? '', is_match: true }
     case 'subtask': return { kind, is_subtask: false }
     case 'level': return { kind, when: 'top', level: 1 }
     case 'open_subtasks': return { kind, has_open: false }
@@ -78,7 +82,26 @@ function level_holds(when: LevelCondition, level: number, task: Task, all_tasks:
   }
 }
 
-export function condition_holds(condition: RuleCondition, task: Task, all_tasks: Task[], chain_tag_ids: Set<string>, tags: Tag[], now: Date): boolean {
+// The FREQ part of a recurrence rule, or empty when the task does not repeat.
+export function frequency_of(recurrence: string): string {
+  return /(?:^|;)FREQ=([A-Z]+)/i.exec(recurrence)?.[1]?.toUpperCase() ?? ''
+}
+
+// Whether a rule names the rule filter, directly or through the rule filters it names; such a filter is left out of its choices.
+export function rule_refers_to(rule: TagRule, tag_id: string, tags: Tag[], seen = new Set<string>()): boolean {
+  return rule.conditions.some((condition) => {
+    if (condition.kind === 'nested') return rule_refers_to(condition, tag_id, tags, seen)
+    if (condition.kind !== 'filter') return false
+    if (condition.tag_id === tag_id) return true
+    if (seen.has(condition.tag_id)) return false
+    seen.add(condition.tag_id)
+    const named = tags.find((tag) => tag.id === condition.tag_id)?.rule
+    return named ? rule_refers_to(named, tag_id, tags, seen) : false
+  })
+}
+
+// visiting holds the rule filters being matched further up, so filters that name each other in a loop match nothing rather than recurse forever.
+export function condition_holds(condition: RuleCondition, task: Task, all_tasks: Task[], chain_tag_ids: Set<string>, tags: Tag[], now: Date, visiting: Set<string> = new Set()): boolean {
   switch (condition.kind) {
     case 'status': return task.is_done === condition.is_done
     case 'tag': {
@@ -109,6 +132,13 @@ export function condition_holds(condition: RuleCondition, task: Task, all_tasks:
     case 'completed_within':
       return task.is_done && task.done_at !== null && days_between(new Date(task.done_at), now) < condition.days
     case 'recurring': return (task.recurrence !== '') === condition.is_recurring
+    case 'frequency': return frequency_of(task.recurrence) === condition.freq
+    case 'filter': {
+      const rule = tags.find((tag) => tag.id === condition.tag_id)?.rule
+      if (!rule || visiting.has(condition.tag_id)) return false
+      const is_match = rule_matches(rule, task, all_tasks, chain_tag_ids, tags, now, new Set([...visiting, condition.tag_id]))
+      return is_match === condition.is_match
+    }
     case 'subtask': return (task.parent_id !== null) === condition.is_subtask
     case 'level': return level_holds(condition.when, condition.level, task, all_tasks)
     case 'open_subtasks': return all_tasks.some((each) => each.parent_id === task.id && !each.is_done) === condition.has_open
@@ -123,11 +153,11 @@ export function condition_holds(condition: RuleCondition, task: Task, all_tasks:
       )
       return has_link === condition.has_link
     }
-    case 'nested': return rule_matches(condition, task, all_tasks, chain_tag_ids, tags, now)
+    case 'nested': return rule_matches(condition, task, all_tasks, chain_tag_ids, tags, now, visiting)
   }
 }
 
-export function rule_matches(rule: TagRule, task: Task, all_tasks: Task[], chain_tag_ids: Set<string>, tags: Tag[], now = new Date()): boolean {
-  const holds = (condition: RuleCondition) => condition_holds(condition, task, all_tasks, chain_tag_ids, tags, now)
+export function rule_matches(rule: TagRule, task: Task, all_tasks: Task[], chain_tag_ids: Set<string>, tags: Tag[], now = new Date(), visiting: Set<string> = new Set()): boolean {
+  const holds = (condition: RuleCondition) => condition_holds(condition, task, all_tasks, chain_tag_ids, tags, now, visiting)
   return rule.match === 'all' ? rule.conditions.every(holds) : rule.conditions.length === 0 || rule.conditions.some(holds)
 }
