@@ -23,3 +23,8 @@ projects, folders or an inbox.
 - With separate containers, the user has to choose one primary way to categorise, and filters become secondary.
 
 </details>
+
+## Views are filters
+
+Every view is a filter over the one list. A feature that needs a new way to group, hide or set tasks apart is built
+as a filter, never as a place tasks are moved to.
