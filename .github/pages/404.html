@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>These docs have moved</title>
+    <script>
+      // Sends /<Repo>/user/tasks/ and the older /<Repo>/user/tasks.html to /projects/<repo>/user/tasks/ on the main site.
+      const parts = location.pathname.split("/").filter(Boolean);
+      const repo = (parts.shift() ?? "").toLowerCase();
+      let rest = parts.join("/").replace(/(^|\/)index\.html$/, "$1").replace(/\.html$/, "");
+      if (rest !== "" && !rest.endsWith("/") && !/\.[a-z0-9]+$/i.test(rest)) rest += "/";
+      const target = `/projects/${repo}/${rest}${location.search}${location.hash}`;
+      addEventListener("DOMContentLoaded", () => (document.querySelector("a").href = target));
+      location.replace(target);
+    </script>
+  </head>
+  <body>
+    <p>These docs have moved to the <a href="/projects/">X-Tech Laboratories site</a>.</p>
+  </body>
+</html>
