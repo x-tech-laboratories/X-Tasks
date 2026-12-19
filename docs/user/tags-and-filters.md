@@ -92,6 +92,8 @@ A rule with no conditions matches every task. The dialog shows how many tasks ma
 | **Start date**            | has passed · has not passed or is not set · has passed or is not set · is not set          |
 | **Completed in the last** | *N* days                                                                                   |
 | **Repeats**               | yes · no                                                                                   |
+| **Repeats every**         | day · week · month · year (every 2 weeks counts as *week*)                                 |
+| **Rule filter**           | matches · does not match *another rule tag*                                                |
 | **Nesting**               | is a subtask · is a top-level task                                                         |
 | **Level**                 | is top level · is at level · at level or deeper · at level or higher *N* (1 is top level) · is a leaf (no subtasks) · has subtasks |
 | **Open subtasks**         | has some · has none                                                                        |
@@ -108,8 +110,12 @@ Tag, Filter group and Tags conditions end with whose tags they read:
 - **on a task above it**: only the tags of its parent, its parent's parent and so on.
 
 Combine them to tell the two apart: Tags *has no tags on the task itself* and Tags *has a tag on a task above it*
-finds untagged subtasks of tagged tasks. Conditions refer to plain tags and groups, so rule tags are always built from
-things you set yourself.
+finds untagged subtasks of tagged tasks. Tag and Filter group conditions refer to plain tags and groups, so they always
+read things you set yourself.
+
+To build one rule tag on another, use **Rule filter**. Placing a rule tag inside another in the sidebar does not
+combine their rules: the outer one shows its own matches and those of the tags inside it, as plain tags do. A Rule
+filter condition can't name the rule tag being edited, or one whose rule already names it, so rules never loop.
 
 ### Ideas
 
@@ -118,6 +124,7 @@ things you set yourself.
 - **Stale someday:** Status *is not done*; Due date *is not set*; Start date *is not set*.
 - **Unprioritised work:** Tag *is* Work; Filter group *has no tag from* Priority.
 - **Routines done today:** Repeats *yes*; Completed in the last *1 day*.
+- **Weekly routines:** Rule filter *matches* Routines; Repeats every *week*. Place it inside Routines in the sidebar.
 - **Urgent:** Status *is not done*, and a Condition group matching *any* of Tag *is* High and Due date *is today*.
 
 Limit a card on the [Reports](/user/reports/) page to a rule tag to chart only the tasks it matches.

@@ -106,6 +106,9 @@ export type DueCondition = 'overdue' | 'today' | 'within_days' | 'any' | 'none'
 
 export type StartCondition = 'started' | 'not_started' | 'passed_or_none' | 'none'
 
+// How often a repeating task comes round, as the FREQ part of its recurrence rule.
+export type RepeatFrequency = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY'
+
 // Where a task sits in the tree; levels count from 1, the top level, and a leaf is a task with no subtasks.
 export type LevelCondition = 'top' | 'at' | 'at_least' | 'at_most' | 'leaf' | 'branch'
 
@@ -117,6 +120,8 @@ export type RuleCondition =
   | { kind: 'start'; when: StartCondition }
   | { kind: 'completed_within'; days: number }
   | { kind: 'recurring'; is_recurring: boolean }
+  | { kind: 'frequency'; freq: RepeatFrequency }
+  | { kind: 'filter'; tag_id: string; is_match: boolean }
   | { kind: 'subtask'; is_subtask: boolean }
   | { kind: 'open_subtasks'; has_open: boolean }
   | { kind: 'level'; when: LevelCondition; level: number }
