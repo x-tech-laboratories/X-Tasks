@@ -4,7 +4,7 @@
 
 A todo manager built with Electron, React and TypeScript, run by [X-App](https://github.com/x-tech-laboratories/X-App)'s base app and styled with Halon.
 
-Documentation for users and developers: <https://x-tech-laboratories.github.io/X-Tasks/>, built from [`docs/`](docs/) with the [X-App site framework](https://github.com/x-tech-laboratories/X-App#a-static-site) (`cd docs && npm install && npm run dev`).
+Documentation for users and developers: <https://x-tech-laboratories.github.io/projects/x-tasks/>. Its source is [`docs/`](docs/), which the [X-Tech Laboratories site](https://github.com/x-tech-laboratories/x-tech-laboratories.github.io) reads from this repository when it builds.
 
 What's planned is in [ROADMAP.md](ROADMAP.md) and the [issues](https://github.com/x-tech-laboratories/X-Tasks/issues); what has shipped is in the [release notes](https://github.com/x-tech-laboratories/X-Tasks/releases).
 

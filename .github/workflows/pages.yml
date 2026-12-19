@@ -1,53 +1,51 @@
 name: Docs
 
+# The docs in docs/ are shown on the main site, https://x-tech-laboratories.github.io/projects/x-tasks/, which reads
+# them from this repository when it builds. This workflow asks it to build again when they change, and keeps the
+# addresses of this repository's own earlier docs site working by sending them there.
 on:
   push:
     branches: [main]
-    paths: [docs/**, resources/icon.svg, .github/workflows/pages.yml]
-  pull_request:
-    paths: [docs/**, resources/icon.svg, .github/workflows/pages.yml]
+    paths: [docs/**, .github/pages/**, .github/workflows/pages.yml]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
-  # Builds the documentation site from docs/ with the X-App site framework.
-  build:
+  # Starts the main site's build through the org's automation app.
+  main-site:
+    if: vars.X_APPS_BOT_ID != ''
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: docs
     steps:
-      - uses: actions/checkout@v4
+      - id: bot
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          # The whole history, so each page shows the date of its last commit.
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: docs/package-lock.json
-      - run: npm ci
-      - run: npm run build
-      - uses: actions/upload-pages-artifact@v3
-        if: github.event_name != 'pull_request'
-        with:
-          path: docs/dist
+          app-id: ${{ vars.X_APPS_BOT_ID }}
+          private-key: ${{ secrets.X_APPS_BOT_KEY }}
+          owner: ${{ github.repository_owner }}
+      - name: Start the main site's build
+        env:
+          GH_TOKEN: ${{ steps.bot.outputs.token }}
+        run: gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY_OWNER/x-tech-laboratories.github.io"
 
-  deploy:
-    if: github.event_name != 'pull_request'
-    needs: build
+  # Publishes the page that sends this repository's earlier docs addresses to the main site.
+  redirects:
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .github/pages
       - id: deployment
         uses: actions/deploy-pages@v4

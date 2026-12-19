@@ -40,15 +40,20 @@ Commit messages follow [Conventional Commits](https://www.conventionalcommits.or
 
 ## These docs
 
-This site is built by GitHub Pages from the `docs/` folder of `main`, with Jekyll and the
-[Just the Docs](https://just-the-docs.com) theme. User documentation lives in `docs/user/`, developer documentation in
-`docs/developer/`; each page names its section with `parent:` in its front matter.
+These docs are shown on the [X-Tech Laboratories site](https://x-tech-laboratories.github.io/projects/x-tasks/), which reads
+the `docs/` folder of `main` from this repository each time it builds, and builds again when the folder changes. User
+documentation lives in `docs/user/`, developer documentation in `docs/developer/`, and pictures in `docs/public/`.
 
-To preview it locally:
+To preview a change, check out
+[x-tech-laboratories.github.io](https://github.com/x-tech-laboratories/x-tech-laboratories.github.io), point the X-Tasks
+mount in its `site.config.ts` at your folder, and run the site:
+
+```ts
+source: { directory: "../X-Tasks/docs" },
+```
 
 ```sh
-gem install --user-install jekyll jekyll-remote-theme
-cd docs && jekyll serve
+npm ci && npm run dev
 ```
 
 When a change adds or alters a feature, update the matching user page, and the developer page if it changes how the
