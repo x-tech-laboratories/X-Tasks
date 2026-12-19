@@ -1,0 +1,25 @@
+---
+title: X-Tasks Standard
+description: The rules of X-Tasks' subject, tasks, that every feature respects.
+---
+
+These are the rules of how X-Tasks models tasks. They come after the
+[Application Standard](https://x-tech-laboratories.github.io/standards/application/), which every X-Tech app
+follows, and before anything about how the code is written.
+
+Every feature respects them. A feature that would break a rule is not built until the rule itself is changed, in a
+pull request of its own.
+
+## One list
+
+All tasks are in one hierarchical list. There are no separate buckets or containers for tasks, such as lists,
+projects, folders or an inbox.
+
+<details>
+<summary>Why</summary>
+
+- Filters are more powerful and less restrictive than containers for sorting tasks, and every filter can act as an
+  equal way to categorise.
+- With separate containers, the user has to choose one primary way to categorise, and filters become secondary.
+
+</details>
