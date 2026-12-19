@@ -38,3 +38,8 @@ its own.
 
 Anything a task is categorised by, such as area, priority, context or person, is a filter group of tags that the
 user defines and can change. It is not a fixed field on the task.
+
+## Worked-out states are rule tags
+
+A state that is worked out from a task's data, such as overdue, actionable or waiting on someone, is a rule tag. It
+can be clicked, combined and reported on like any other tag.
