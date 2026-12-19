@@ -17,6 +17,8 @@ working in this repo must follow these rules:
 
 ## X-Tech standards
 
+- Read the [X-Tasks Standard](docs/standard.md) before proposing or building a feature. A feature that
+  would break one of its rules is not built until the rule is changed, in a pull request of its own.
 - Follow the [Application Standard](https://x-tech-laboratories.github.io/standards/application/) and the
   [Design Guidelines](https://x-tech-laboratories.github.io/standards/design/), whose source is `src/content/docs/standards/`
   in [x-tech-laboratories.github.io](https://github.com/x-tech-laboratories/x-tech-laboratories.github.io). Ask before
