@@ -1,5 +1,6 @@
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
+import { createServer } from 'node:net'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -33,6 +34,18 @@ afterEach(async () => {
   daemon = null
 })
 
+// A free port from the system; the tests do not use the app's own peer port, which a running X-Tasks or the previous test's node may hold.
+function free_port(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const server = createServer()
+    server.once('error', reject)
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address() as { port: number }
+      server.close(() => resolve(port))
+    })
+  })
+}
+
 // A database as the version before the base app left it, holding its desktop and MCP settings.
 function older_database(folder: string, settings: Record<string, unknown>): string {
   const path = join(folder, 'tasks.db')
@@ -52,7 +65,7 @@ describe('the desktop daemon', () => {
     const folder = mkdtempSync(join(tmpdir(), 'x-tasks-daemon-'))
     const socket_path = join(folder, 'daemon.sock')
     const stopped = vi.fn()
-    daemon = await start_daemon(app, { database_path: join(folder, 'tasks.db'), socket_path, on_stopped: stopped, services: notice_services, icon_path: '/icon.png' })
+    daemon = await start_daemon(app, { database_path: join(folder, 'tasks.db'), socket_path, on_stopped: stopped, services: notice_services, icon_path: '/icon.png', default_peer_port: await free_port() })
 
     const added = (await call_daemon(socket_path, '/api/call/add_task', ['From the window', null, [], null])) as { id: string }
     expect(((await call_daemon(socket_path, '/api/call/list_tasks', [])) as { id: string }[]).map((task) => task.id)).toContain(added.id)
@@ -66,7 +79,7 @@ describe('the desktop daemon', () => {
     const folder = mkdtempSync(join(tmpdir(), 'x-tasks-daemon-'))
     writeFileSync(join(folder, 'desktop.json'), JSON.stringify({ keep_running_in_background: false }))
     const stopped = vi.fn()
-    daemon = await start_daemon(app, { database_path: join(folder, 'tasks.db'), socket_path: join(folder, 'daemon.sock'), on_stopped: stopped, unused_exit_ms: 50, unused_check_ms: 10 })
+    daemon = await start_daemon(app, { database_path: join(folder, 'tasks.db'), socket_path: join(folder, 'daemon.sock'), on_stopped: stopped, unused_exit_ms: 50, unused_check_ms: 10, default_peer_port: await free_port() })
 
     await vi.waitFor(() => expect(stopped).toHaveBeenCalled())
     daemon = null
@@ -74,7 +87,7 @@ describe('the desktop daemon', () => {
 
   it('leaves a second daemon on the same database to the first', async () => {
     const folder = mkdtempSync(join(tmpdir(), 'x-tasks-daemon-'))
-    const options = { database_path: join(folder, 'tasks.db'), socket_path: join(folder, 'daemon.sock'), on_stopped: () => undefined }
+    const options = { database_path: join(folder, 'tasks.db'), socket_path: join(folder, 'daemon.sock'), on_stopped: () => undefined, default_peer_port: await free_port() }
     daemon = await start_daemon(app, options)
 
     expect(await start_daemon(app, options)).toBeNull()
