@@ -806,7 +806,7 @@ describe('settings', () => {
     expect(await screen.findByRole('heading', { name: 'Startup' })).toBeTruthy()
     expect(screen.getAllByText('Relationships').length).toBeGreaterThan(0)
     const keep = screen.getByRole('switch', { name: 'Delete old history' })
-    expect((keep as HTMLInputElement).checked).toBe(false)
+    expect(keep.getAttribute('aria-checked')).toBe('false')
     fireEvent.click(keep)
     expect(settings_api.set_setting).toHaveBeenCalledWith('history_days', 365)
   })

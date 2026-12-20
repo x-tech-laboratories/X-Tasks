@@ -41,8 +41,9 @@ export function minutes_label(minutes: number): string {
 
 const minute_choices = (minutes: number[]) => minutes.map((value) => ({ value, label: minutes_label(value) }))
 
-function minutes(range: { min: number; max: number }, unit = 'minutes') {
-  return { kind: 'number' as const, min: range.min, max: range.max, unit }
+// A stepper over a range; `zero_word` is shown in place of 0 where 0 means "never" or "none".
+function minutes(range: { min: number; max: number }, unit = 'minutes', zero_word?: string) {
+  return { kind: 'number' as const, min: range.min, max: range.max, unit, ...(zero_word === undefined ? {} : { zero_word }) }
 }
 
 // ============================================================================
@@ -65,71 +66,69 @@ export const SHOWN_SETTINGS: Record<string, { show: SettingShow }> = {
         { value: 'worklog', label: 'Worklog' },
         { value: 'history', label: 'History' }
       ]
-    },
-    'The view shown when the app starts.'
+    }
   ),
 
   subtasks_inherit_tags: shown(
     "Subtasks start with their parent's tags",
     { kind: 'switch' },
-    'A new subtask is given its parent\'s tags when added. Either way it already shows wherever its parent does.'
+    "A new subtask is given its parent's tags."
   ),
   collapse_completed_branches: shown(
     'Collapse completed branches',
     { kind: 'switch' },
-    'Completing a task folds its subtasks away once they are all done too. Other tasks stay as they are.'
+    'Completing a task folds its subtasks away once all are done.'
   ),
-  confirm_clear_completed: shown('Ask before clearing completed tasks', { kind: 'switch' }, 'Undo can still bring them back for a few seconds either way.'),
+  confirm_clear_completed: shown('Ask before clearing completed tasks', { kind: 'switch' }, 'Undo still brings them back for a few seconds.'),
 
-  auto_clear_my_day: shown('Clear My Day each day', { kind: 'switch' }, 'My Day starts empty every morning. When off, tasks stay until you take them out.'),
+  auto_clear_my_day: shown('Clear My Day each day', { kind: 'switch' }, 'My Day starts empty every morning.'),
   add_due_to_my_day: shown(
     'Add due tasks to My Day',
     { kind: 'switch' },
-    'Open tasks whose task date is today or earlier go into My Day each morning, and when given such a date.'
+    'Tasks dated today or earlier go into My Day each morning.'
   ),
   remove_done_from_my_day: shown(
     'Remove completed tasks from My Day',
     { kind: 'switch' },
-    'Completing a top-level task takes it out of My Day. Subtasks stay with their parent.'
+    'Completing a top-level task takes it out of My Day.'
   ),
-  remove_future_from_my_day: shown('Remove rescheduled tasks from My Day', { kind: 'switch' }, "Moving a task's task date past today takes it out of My Day."),
+  remove_future_from_my_day: shown('Remove rescheduled tasks from My Day', { kind: 'switch' }, "Moving a task's date past today takes it out of My Day."),
 
   remind_due_tasks: shown(
     'Notify when tasks come due',
     { kind: 'switch' },
-    "A notification when an open task's date and time arrive, for tasks dated with a time; clicking it opens the task. Reminders a task has of its own come either way. " +
-      'The desktop app shows it with its window closed too, while it runs in the background, and catches up on ones missed while it was not running; a browser shows it while the page is open; the phone app hands the next two weeks of reminders to Android, which shows them with the app closed.'
+    "A notification when a task's date and time arrive."
   ),
   reminder_lead_minutes: shown(
     'Notify ahead',
-    minutes(REMINDER_LEAD_MINUTES_RANGE),
-    "How many minutes before a task's time its reminder comes. Zero notifies at the time itself."
+    minutes(REMINDER_LEAD_MINUTES_RANGE, 'minutes', 'At the time'),
+    "How many minutes before a task's time its reminder comes."
   ),
 
   allow_several_timers: shown(
     'Allow several timers at once',
     { kind: 'switch' },
-    'Starting a timer leaves the others running, each stopped on its own. Time that overlaps counts towards every task it was spent on.'
+    'Starting a timer leaves the others running.'
   ),
   idle_prompt_minutes: shown(
     'Ask about time away',
-    minutes(IDLE_PROMPT_MINUTES_RANGE),
-    'Minutes without keyboard or mouse input, or asleep, while a timer runs before coming back asks whether to keep that time. A browser notices only sleep, and a phone never asks. Zero never asks.'
+    minutes(IDLE_PROMPT_MINUTES_RANGE, 'minutes', 'Never'),
+    'Minutes away before coming back asks whether to keep the time.'
   ),
   break_reminder_minutes: shown(
     'Remind to take a break',
-    minutes(BREAK_REMINDER_MINUTES_RANGE),
-    "Minutes of timed work in a row before a reminder to take a break, and again after as many more. The reminder's button stops every timer. Zero never reminds."
+    minutes(BREAK_REMINDER_MINUTES_RANGE, 'minutes', 'Never'),
+    'Minutes of timed work in a row before a break reminder.'
   ),
   break_minutes: shown(
     'Break length',
     minutes(BREAK_MINUTES_RANGE),
-    'How many minutes without a timer running count as a break, which starts the count of work in a row again.'
+    'Minutes without a timer that count as a break.'
   ),
-  pomodoro_work_minutes: shown('Pomodoro round', minutes(POMODORO_MINUTES_RANGE), 'How many minutes a round of work lasts in focus mode before a break.'),
-  pomodoro_break_minutes: shown('Pomodoro break', minutes(POMODORO_MINUTES_RANGE), 'How many minutes a break between rounds lasts.'),
-  pomodoro_long_break_minutes: shown('Pomodoro long break', minutes(POMODORO_MINUTES_RANGE), 'How many minutes the longer break lasts.'),
-  pomodoro_rounds: shown('Rounds before a long break', minutes(POMODORO_ROUNDS_RANGE, 'rounds'), 'How many rounds of work come before the longer break.'),
+  pomodoro_work_minutes: shown('Pomodoro round', minutes(POMODORO_MINUTES_RANGE), 'Minutes a round of work lasts in focus mode.'),
+  pomodoro_break_minutes: shown('Pomodoro break', minutes(POMODORO_MINUTES_RANGE)),
+  pomodoro_long_break_minutes: shown('Pomodoro long break', minutes(POMODORO_MINUTES_RANGE)),
+  pomodoro_rounds: shown('Rounds before a long break', minutes(POMODORO_ROUNDS_RANGE, 'rounds')),
 
   task_date_field: shown(
     'Task date',
@@ -140,7 +139,7 @@ export const SHOWN_SETTINGS: Record<string, { show: SettingShow }> = {
         { value: 'start', label: 'Start date' }
       ]
     },
-    'The date shown beside each task, and used to sort, filter, reschedule and fill My Day.'
+    'The date shown beside each task and used to sort and filter.'
   ),
   reschedule_overdue_repeats: shown(
     'Overdue repeating tasks',
@@ -152,45 +151,43 @@ export const SHOWN_SETTINGS: Record<string, { show: SettingShow }> = {
         { value: 'next', label: 'Move to next repeat' }
       ]
     },
-    'Each day, open repeating tasks whose task date has passed move to today, or skip ahead to their first repeat date from today on.'
+    'Where open repeating tasks go once their date has passed.'
   ),
   upcoming_repeat_days: shown(
     'Repeats in Upcoming',
-    minutes(UPCOMING_REPEAT_DAYS_RANGE, 'days'),
-    'How many days ahead Upcoming lists the later dates of repeating tasks. Zero lists none.'
+    minutes(UPCOMING_REPEAT_DAYS_RANGE, 'days', 'None'),
+    'How many days ahead Upcoming lists later repeats.'
   ),
 
   task_layout: shown(
     'Default layout',
     { kind: 'select', choices: TASK_LAYOUT_CHOICES },
-    'How a view shows its tasks when no layout is saved for it: a list, a table, a board, a calendar or a Gantt chart.'
+    'How a view shows its tasks when it has no saved layout.'
   ),
   layout_memory: shown(
     'Layout per view',
     { kind: 'segmented', choices: MEMORY_CHOICES },
-    'Remembered: each view or tag selection keeps the layout, calendar span and Gantt scale last picked in it. Saved by ' +
-      'hand: each keeps its own once Save layout is pressed. Same everywhere: a layout picked in one view applies to every view.'
+    'Whether each view remembers its own layout.'
   ),
   scroll_table_sideways: shown(
     'Scroll the table sideways',
     { kind: 'switch' },
-    "The table's columns keep their widths and scroll sideways when they do not fit, instead of shrinking."
+    'Table columns keep their widths and scroll sideways.'
   ),
   grouping_memory: shown(
     'Grouping per view',
     { kind: 'segmented', choices: MEMORY_CHOICES },
-    'Remembered: each view or tag selection keeps the grouping last picked in it. Saved by hand: each keeps its own ' +
-      'once Save grouping is pressed. Same everywhere: a grouping picked at the top of a view applies to every view.'
+    'Whether each view remembers its own grouping.'
   ),
   calendar_slot_minutes: shown(
     'Time slots',
     { kind: 'select', choices: minute_choices([5, 10, 15, 20, 30, 60]) },
-    "How much time each row covers in the calendar's week and day views, which is also the step a dragged task snaps to."
+    'How much time each row covers in the week and day views.'
   ),
   calendar_slot_label_minutes: shown(
     'Time labels',
     { kind: 'select', choices: minute_choices([15, 30, 60, 120, 180]) },
-    "How often a time is printed down the side of the calendar's week and day views."
+    'How often a time is printed down the side of the calendar.'
   ),
 
   tag_selection: shown(
@@ -203,7 +200,7 @@ export const SHOWN_SETTINGS: Record<string, { show: SettingShow }> = {
         { value: 'many', label: 'Any number' }
       ]
     },
-    'How many sidebar tags can be selected at once: one in all, one from each group, or any number. Clicking a selected tag clears it.'
+    'How many sidebar tags can be selected at once.'
   ),
   tag_match: shown(
     'Match tasks with',
@@ -214,7 +211,7 @@ export const SHOWN_SETTINGS: Record<string, { show: SettingShow }> = {
         { value: 'any', label: 'Any tag' }
       ]
     },
-    'Whether a task must have every selected tag, or just one of them, to show.'
+    'Whether a task needs every selected tag or just one.'
   ),
   tag_scope: shown(
     'Parent tags show',
@@ -225,14 +222,14 @@ export const SHOWN_SETTINGS: Record<string, { show: SettingShow }> = {
         { value: 'own', label: 'Own only' }
       ]
     },
-    'Whether selecting a tag with tags inside it shows their tasks too, or only the tasks with that tag itself.'
+    'Whether a tag also shows the tasks of the tags inside it.'
   ),
   show_empty_tags: shown(
     'Show empty tags',
     { kind: 'switch' },
-    'When off, the sidebar hides tags no task has, done or not. A selected tag, and one holding a tag that shows, still shows.'
+    'Whether the sidebar shows tags that no task has.'
   ),
-  confirm_tag_removal: shown('Ask before deleting a tag', { kind: 'switch' }, 'Deleting a tag also deletes its sub-tags. Tasks are kept.'),
+  confirm_tag_removal: shown('Ask before deleting a tag', { kind: 'switch' }, 'Deleting a tag also deletes its sub-tags.'),
 
   search_scope: shown(
     'Search in',
@@ -243,7 +240,7 @@ export const SHOWN_SETTINGS: Record<string, { show: SettingShow }> = {
         { value: 'all', label: 'All tasks' }
       ]
     },
-    'Whether typing in the bar at the top searches only the view on screen, or every task. Enter still adds the task to the view on screen.'
+    'Whether the top bar searches the view on screen or every task.'
   )
 }
 

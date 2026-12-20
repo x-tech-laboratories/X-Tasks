@@ -135,7 +135,7 @@ export function task_settings_categories({ settings: stored, set_setting }: Page
             <>
               <SyntaxSetting
                 label="Syntax"
-                hint="How Enter reads tags, dates and repeats out of what you typed; the rest becomes the title."
+                hint="How Enter reads tags, dates and repeats from what you type."
                 value={settings.quick_add_syntax}
                 on_change={(id) => on_change('quick_add_syntax', id)}
                 examples_of={(id) => syntax_by_id(id).quick_add_examples}
@@ -277,7 +277,7 @@ export function task_settings_categories({ settings: stored, set_setting }: Page
             <>
               <SettingRow
                 label="Default grouping"
-                hint="The headings a view puts its tasks under when no grouping is saved for it. Upcoming always goes by date."
+                hint="The headings a view puts its tasks under by default."
                 as_label
               >
                 <Select bare label="Default grouping" options={grouping_choices(tag_groups, tags).map(({ value, label }): [typeof value, string] => [value, label])} value={settings.task_grouping} on_change={(value) => on_change('task_grouping', value)} />
@@ -333,7 +333,7 @@ export function task_settings_categories({ settings: stored, set_setting }: Page
 
               <SyntaxSetting
                 label="Syntax"
-                hint="How typing in the bar filters tasks; words a syntax does not know are looked for in titles and notes."
+                hint="How typing in the bar filters tasks."
                 value={settings.search_syntax}
                 on_change={(id) => on_change('search_syntax', id)}
                 examples_of={(id) => syntax_by_id(id).search_examples}
@@ -352,10 +352,10 @@ export function task_settings_categories({ settings: stored, set_setting }: Page
           hint: 'Every change to a task is kept as a version you can compare and restore, and syncs to every connected device.',
           content: (
             <>
-              <SettingRow label="Delete old history" hint="Deletes versions older than the period below on every device. Each task keeps its newest version." as_label>
+              <SettingRow label="Delete old history" hint="Deletes versions older than the period below on every device." as_label>
                 <Switch label="Delete old history" checked={history_days > 0} on_change={(on) => void set_setting('history_days', on ? 365 : 0)} />
               </SettingRow>
-              <SettingRow label="Days of history to keep" hint="A deleted task can be restored only while its last version is kept." as_label>
+              <SettingRow label="Days of history to keep" hint="A deleted task can be restored while its last version is kept." as_label>
                 <CommitInput
                   type="number"
                   min={HISTORY_DAYS_RANGE.min}
@@ -798,7 +798,7 @@ function NewGroupForm({ on_add }: { on_add: (name: string, is_rule: boolean) => 
     <form onSubmit={submit_new_group}>
       <SettingRow
         label="New filter group"
-        hint="Adds a section to the sidebar with its own tags: plain tags given by hand, such as Context, or rule tags that apply themselves, such as Overdue."
+        hint="Adds a section to the sidebar with its own tags."
       >
         <input
           value={new_group_name}
