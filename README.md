@@ -315,6 +315,14 @@ Nix package's desktop entry registers the `x-tasks` scheme, and the link opens t
 - `config/` — the Vite, electron-vite, Vitest and TypeScript configs on X-App's presets
 - `nix/` — the flake, on X-App's Nix lib
 
+## Import and export
+
+Settings' Import and export section takes the tasks, with their tags, links, completions and time, out as JSON or CSV
+and back in, as every X-app does. They also export as **iCalendar** (`.ics`): each task a to-do with its start and due
+dates, repeat rule, parent, done state and tags, which calendars, CalDAV servers and other task apps read. It is a
+built-in export plugin (`src/shared/transfer/icalendar.ts`), and programs reach it as `export_catalogue("tasks",
+"icalendar")`.
+
 ## License
 
 GPL-3.0-or-later
