@@ -1,6 +1,6 @@
 {
   "name": "x-tasks",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "A todo manager",
   "license": "GPL-3.0-or-later",
   "type": "module",
@@ -40,7 +40,7 @@
     "@peculiar/x509": "^3.1.0",
     "@sqlite.org/sqlite-wasm": "3.53.4-build2",
     "@x-tech-laboratories/halon": "^0.50.7",
-    "@x-tech-laboratories/x-app": "^0.220.0",
+    "@x-tech-laboratories/x-app": "^0.221.6",
     "diff": "^9.0.0",
     "fastify": "^5.12.10",
     "force-graph": "^1.52.1",

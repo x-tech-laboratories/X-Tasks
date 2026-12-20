@@ -5,6 +5,7 @@
 // Imports
 // ============================================================================
 
+import { icalendar_plugin } from './shared/transfer/icalendar.ts'
 import { define_app, type AppMethodsOf } from '@x-tech-laboratories/x-app/app/define'
 import { in_transaction, type SqlDatabase } from '@x-tech-laboratories/x-app/sql'
 
@@ -92,6 +93,8 @@ export const app = define_app({
   history_days: 0,
   features: [{ ...tasks_feature, on_open: send_older_history }],
   tools: task_tools,
+  // Formats other programs read, beside X-App's JSON and CSV.
+  transfer_plugins: [icalendar_plugin],
   settings_knows: (key) => OLDER_SETTING_KEYS.includes(key),
   upgrade_layout: tasks_layout
 })
