@@ -279,16 +279,9 @@ body.contained .main-pane:has(> .task_pane > :is(.task_list, .table-wrap, .table
 /* Settings                                                                   */
 /* ========================================================================== */
 
-/* The rows that list options, colours and relationships are denser than a single setting. */
-.reschedule_option { flex-wrap: wrap; gap: var(--space-3); padding: var(--space-3) var(--space-5); }
-.reschedule_option > input:not([type]), .reschedule_rule, .tag_color_hex, .detail_section_name { flex: 1; min-width: 0; }
+/* A swatch's code in the Tag colours table. */
 .tag_color_hex { font-family: var(--font-family-monospace); }
 .sync_input { width: min(260px, 100%); }
-.duration_amount { display: flex; align-items: center; gap: var(--space-1); color: var(--text-secondary); }
-.duration_preview { flex: 1; min-width: 0; padding-left: var(--space-3); overflow: hidden; border-left: var(--border-width) solid var(--border-hover); color: var(--text-secondary); text-overflow: ellipsis; white-space: nowrap; }
-.relationship_names { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: var(--space-3); min-width: 0; }
-.relationship_names input { flex: 1; min-width: 100px; }
-.date_range > input:not([type]) { min-width: 140px; }
 
 /* ========================================================================== */
 /* Board                                                                      */
