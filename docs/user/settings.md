@@ -50,6 +50,7 @@ Every setting, in the order the Settings page shows them. Defaults are in **bold
 | Task date | The date shown beside each task, and used to sort, filter, reschedule and fill My Day: **due** or start. |
 | Overdue repeating tasks | Each day, open repeating tasks whose task date has passed are left overdue (**default**), move to today, or skip ahead to their first repeat date from today on. |
 | Repeats in Upcoming | How many days ahead Upcoming lists the later dates of repeating tasks. Zero lists none. **7**. |
+| Date ranges | The headings of Upcoming and of views grouped by date, and the choices of the date filters. Each range is before, after or between points counted from now; a range between two points says which ends it holds: both ends, start only, end only or neither end. |
 | Reschedule               | The quick dates offered by Reschedule: a number of days, or the next date of a repeat rule. |
 | Durations                | The lengths offered by the Duration list in a task's details.                              |
 
