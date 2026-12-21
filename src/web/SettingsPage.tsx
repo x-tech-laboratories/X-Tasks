@@ -4,46 +4,24 @@ import { CommitInput, Select, Switch } from '@x-tech-laboratories/x-app/web/reac
 import { SettingRow, Stack, type SettingsCategory } from '@x-tech-laboratories/x-app/web/react/layout'
 import { DataTable, type DataTableProps, type TableColumn } from '@x-tech-laboratories/x-app/web/react/table'
 import { SettingRows } from '@x-tech-laboratories/x-app/web/react/setting_rows'
-import { DATE_POINTS, date_point_label, type DateComparison, type DatePoint, type Inclusivity } from '@x-tech-laboratories/x-app/date_ranges'
+import { DATE_POINTS, date_point_label } from '@x-tech-laboratories/x-app/date_ranges'
+import { SpecFields, type FormSpec } from '@x-tech-laboratories/x-app/web/react/spec_form'
 import { describe_rule } from '@x-tech-laboratories/x-app/recurrence'
 import type { PageSettingsProps } from '@x-tech-laboratories/x-app/app/web/settings_page'
 
-import { type Settings, type DateRange, type DateRangeSplit, type TaskLayout, type ViewLayout, type RescheduleOption, settings_from, type SyntaxId, type TaskDuration, type TaskGrouping, type TaskRelationship, DURATION_UNITS, task_duration } from '../shared/settings.ts'
+import { type Settings, type DateRange, type TaskLayout, type ViewLayout, type RescheduleOption, settings_from, type SyntaxId, type TaskDuration, type TaskGrouping, type TaskRelationship, DURATION_UNITS, task_duration } from '../shared/settings.ts'
 import type { Tag, TagGroup, Task } from '../shared/tasks.ts'
 import { detail_section_name, ordered_detail_sections, type TaskDetailSection } from './detail_sections.ts'
 import { grouping_choices, view_of_key } from './grouping.ts'
 import { TASK_LAYOUT_CHOICES, task_shown_specs } from '../shared/settings_shown.ts'
 import { RecurrencePicker } from './RecurrencePicker.tsx'
+import { RANGE_COMPARISON_CHOICES, RANGE_INCLUSIVITY_CHOICES, RANGE_SPLIT_CHOICES, date_range_summary } from './date_range_summary.ts'
 import { SyntaxExamples } from './SyntaxHelp.tsx'
 import { SYNTAXES, syntax_by_id, type SyntaxExample } from './syntax/index.ts'
 import { view_title } from './views.ts'
 import { duration_label, rule_format } from '../shared/schedule.ts'
 import { page } from './api.ts'
 import { tasks_state } from './tasks_state.ts'
-
-// ============================================================================
-// Choices
-// ============================================================================
-
-const RANGE_COMPARISON_CHOICES: { value: DateComparison; label: string }[] = [
-  { value: 'is_before', label: 'Before' },
-  { value: 'is_between', label: 'Between' },
-  { value: 'is_after', label: 'After' }
-]
-
-const RANGE_INCLUSIVITY_CHOICES: { value: Inclusivity; label: string }[] = [
-  { value: '[]', label: 'Both ends' },
-  { value: '[)', label: 'Start only' },
-  { value: '(]', label: 'End only' },
-  { value: '()', label: 'Neither end' }
-]
-
-const RANGE_SPLIT_CHOICES: { value: DateRangeSplit; label: string }[] = [
-  { value: 'none', label: 'One heading' },
-  { value: 'day', label: 'By day' },
-  { value: 'week', label: 'By week' },
-  { value: 'month', label: 'By month' }
-]
 
 // ============================================================================
 // Syntax setting
@@ -391,9 +369,6 @@ function ListTable<Row extends object>(props: DataTableProps<Row>) {
   )
 }
 
-// A cell that does not apply to its row.
-const NO_VALUE = <span className="muted">—</span>
-
 // ============================================================================
 // Reschedule options
 // ============================================================================
@@ -490,107 +465,60 @@ interface DateRangesEditorProps {
   on_change: (ranges: DateRange[]) => void
 }
 
-// The date ranges in the order tasks are matched against them and their headings shown.
-export function DateRangesEditor({ ranges, on_change }: DateRangesEditorProps) {
-  function update(id: string, change: Partial<DateRange>): void {
-    on_change(ranges.map((range) => (range.id === id ? { ...range, ...change } : range)))
-  }
+interface DateRangesRecord {
+  date_ranges: DateRange[]
+}
 
-  function add(): void {
-    on_change([...ranges, { id: crypto.randomUUID(), name: 'New range', comparison: 'is_between', from: 'start_of_this_day', to: 'end_of_this_day', inclusivity: '[]', split: 'none' }])
-  }
+const choice_options = <Value extends string>(choices: { value: Value; label: string }[]): [string, string][] => choices.map(({ value, label }) => [value, label])
+const DATE_POINT_OPTIONS: [string, string][] = DATE_POINTS.map((point) => [point, date_point_label(point)])
 
-  // Widths are shares of the table's width, summing to the narrowest the Settings page draws it, so it never scrolls sideways.
-  const columns: TableColumn<DateRange>[] = [
+// One range's fields, edited in a dialog; From, To and Ends show only where the comparison uses them.
+const DATE_RANGE_FORM: FormSpec<DateRange> = {
+  sections: [
     {
-      label: 'Name',
-      width: 77,
-      cell: (range) => <CommitInput value={range.name} on_commit={(event) => update(range.id, { name: event.currentTarget.value.trim() || range.name })} aria-label="Range name" />
-    },
-    {
-      label: 'Comparison',
-      width: 65,
-      cell: (range) => (
-        <ChoiceSelect label="Comparison" value={range.comparison} choices={RANGE_COMPARISON_CHOICES} on_change={(comparison) => update(range.id, { comparison })} />
-      )
-    },
-    {
-      label: 'From',
-      width: 58,
-      cell: (range) => (range.comparison === 'is_before' ? NO_VALUE : <DatePointSelect label="From" point={range.from} on_change={(from) => update(range.id, { from })} />)
-    },
-    {
-      label: 'To',
-      width: 58,
-      cell: (range) => (range.comparison === 'is_after' ? NO_VALUE : <DatePointSelect label="To" point={range.to} on_change={(to) => update(range.id, { to })} />)
-    },
-    {
-      label: 'Ends',
-      width: 71,
-      cell: (range) =>
-        range.comparison !== 'is_between' ? NO_VALUE : (
-          <ChoiceSelect label="Ends" value={range.inclusivity} choices={RANGE_INCLUSIVITY_CHOICES} on_change={(inclusivity) => update(range.id, { inclusivity })} />
-        )
-    },
-    {
-      label: 'Headings',
-      width: 81,
-      cell: (range) => <ChoiceSelect label="Headings" value={range.split} choices={RANGE_SPLIT_CHOICES} on_change={(split) => update(range.id, { split })} />
+      heading: null,
+      fields: [
+        { kind: 'text', key: 'name', label: 'Name' },
+        { kind: 'choice', key: 'comparison', label: 'Comparison', options: choice_options(RANGE_COMPARISON_CHOICES) },
+        { kind: 'choice', key: 'from', label: 'From', options: DATE_POINT_OPTIONS, hidden: (range) => range.comparison === 'is_before' },
+        { kind: 'choice', key: 'to', label: 'To', options: DATE_POINT_OPTIONS, hidden: (range) => range.comparison === 'is_after' },
+        { kind: 'choice', key: 'inclusivity', label: 'Ends', options: choice_options(RANGE_INCLUSIVITY_CHOICES), hidden: (range) => range.comparison !== 'is_between' },
+        { kind: 'choice', key: 'split', label: 'Headings', options: choice_options(RANGE_SPLIT_CHOICES) }
+      ]
     }
   ]
-
-  return (
-    <ListTable<DateRange>
-      caption="Date ranges"
-      columns={columns}
-      rows={ranges}
-      row_key={(range) => range.id}
-      row_label={(range) => range.name}
-      on_reorder={(next) => on_change(next)}
-      on_remove={(range) => on_change(ranges.filter((each) => each.id !== range.id))}
-      on_add={add}
-      add_label="Add range"
-    />
-  )
 }
 
-interface ChoiceSelectProps<Value extends string> {
-  label: string
-  value: Value
-  choices: { value: Value; label: string }[]
-  on_change: (value: Value) => void
+// The ranges as a table of names and summaries, each edited in a dialog from its Edit button or from Add range.
+const DATE_RANGES_SPEC: FormSpec<DateRangesRecord> = {
+  sections: [
+    {
+      heading: null,
+      fields: [
+        {
+          kind: 'table',
+          key: 'date_ranges',
+          columns: [
+            { kind: 'computed', label: 'Name', width: 160, text: (range: DateRange) => range.name },
+            { kind: 'computed', label: 'Range', text: date_range_summary }
+          ],
+          new_row: (): DateRange => ({ id: crypto.randomUUID(), name: 'New range', comparison: 'is_between', from: 'start_of_this_day', to: 'end_of_this_day', inclusivity: '[]', split: 'none' }),
+          row_label: (range: DateRange) => range.name,
+          add_label: 'Add range',
+          row_form: {
+            title: (range: DateRange, adding: boolean) => (adding ? 'Add range' : `Edit ${range.name}`),
+            spec: DATE_RANGE_FORM,
+            can_save: (range: DateRange) => range.name.trim() !== ''
+          }
+        }
+      ]
+    }
+  ]
 }
 
-// A select of a few fixed choices, named by its column.
-function ChoiceSelect<Value extends string>({ label, value, choices, on_change }: ChoiceSelectProps<Value>) {
-  return (
-    <select value={value} onChange={(event) => on_change(event.currentTarget.value as Value)} aria-label={label}>
-      {choices.map((choice) => (
-        <option key={choice.value} value={choice.value}>
-          {choice.label}
-        </option>
-      ))}
-    </select>
-  )
-}
-
-interface DatePointSelectProps {
-  label: string
-  point: DatePoint
-  on_change: (point: DatePoint) => void
-}
-
-// One end of a range: now, or the start or end of a day, week, month or year.
-function DatePointSelect({ label, point, on_change }: DatePointSelectProps) {
-  return (
-    <select value={point} onChange={(event) => on_change(event.currentTarget.value as DatePoint)} aria-label={label}>
-      {DATE_POINTS.map((each) => (
-        <option key={each} value={each}>
-          {date_point_label(each)}
-        </option>
-      ))}
-    </select>
-  )
+// The date ranges in the order tasks are matched against them and their headings shown.
+export function DateRangesEditor({ ranges, on_change }: DateRangesEditorProps) {
+  return <SpecFields spec={DATE_RANGES_SPEC} record={{ date_ranges: ranges }} change={(patch) => patch.date_ranges && on_change(patch.date_ranges.map((range) => ({ ...range, name: range.name.trim() })))} />
 }
 
 // ============================================================================
