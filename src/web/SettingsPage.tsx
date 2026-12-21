@@ -382,8 +382,7 @@ export function task_settings_categories({ settings: stored, set_setting }: Page
 // List tables
 // ============================================================================
 
-// A section's list as a form table: its rows move by their grip, and it takes the section's whole width under the
-// section's own heading and description.
+// A section's list as a form table across the section's whole width, under its own heading and description.
 function ListTable<Row extends object>(props: DataTableProps<Row>) {
   return (
     <div className="setting-row list">
