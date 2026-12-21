@@ -416,18 +416,17 @@ function RescheduleOptionsEditor({ options, on_change }: RescheduleOptionsEditor
     on_change([...options, { id: crypto.randomUUID(), name: 'New option', mode: 'days', days: 7, rule: '' }])
   }
 
-  // Widths are shares of the table's width, summing to the narrowest the Settings page draws it, so it never scrolls sideways.
+  // The name takes the width the fixed columns leave, so the × keeps its own.
   const columns: TableColumn<RescheduleOption>[] = [
     {
       label: 'Name',
-      width: 136,
       cell: (option) => (
         <CommitInput value={option.name} on_commit={(event) => update(option.id, { name: event.currentTarget.value.trim() || option.name })} aria-label="Option name" />
       )
     },
     {
       label: 'Kind',
-      width: 112,
+      width: 152,
       cell: (option) => (
         <select value={option.mode} onChange={(event) => update(option.id, { mode: event.currentTarget.value as RescheduleOption['mode'] })} aria-label="Option kind">
           <option value="days">Days from today</option>
@@ -437,7 +436,7 @@ function RescheduleOptionsEditor({ options, on_change }: RescheduleOptionsEditor
     },
     {
       label: 'Days or rule',
-      width: 152,
+      width: 184,
       cell: (option) =>
         option.mode === 'days' ? (
           <CommitInput
@@ -505,29 +504,29 @@ export function DateRangesEditor({ ranges, on_change }: DateRangesEditorProps) {
   const columns: TableColumn<DateRange>[] = [
     {
       label: 'Name',
-      width: 55,
+      width: 77,
       cell: (range) => <CommitInput value={range.name} on_commit={(event) => update(range.id, { name: event.currentTarget.value.trim() || range.name })} aria-label="Range name" />
     },
     {
       label: 'Comparison',
-      width: 63,
+      width: 65,
       cell: (range) => (
         <ChoiceSelect label="Comparison" value={range.comparison} choices={RANGE_COMPARISON_CHOICES} on_change={(comparison) => update(range.id, { comparison })} />
       )
     },
     {
       label: 'From',
-      width: 79,
+      width: 58,
       cell: (range) => (range.comparison === 'is_before' ? NO_VALUE : <DatePointSelect label="From" point={range.from} on_change={(from) => update(range.id, { from })} />)
     },
     {
       label: 'To',
-      width: 79,
+      width: 58,
       cell: (range) => (range.comparison === 'is_after' ? NO_VALUE : <DatePointSelect label="To" point={range.to} on_change={(to) => update(range.id, { to })} />)
     },
     {
       label: 'Ends',
-      width: 60,
+      width: 71,
       cell: (range) =>
         range.comparison !== 'is_between' ? NO_VALUE : (
           <ChoiceSelect label="Ends" value={range.inclusivity} choices={RANGE_INCLUSIVITY_CHOICES} on_change={(inclusivity) => update(range.id, { inclusivity })} />
@@ -535,7 +534,7 @@ export function DateRangesEditor({ ranges, on_change }: DateRangesEditorProps) {
     },
     {
       label: 'Headings',
-      width: 60,
+      width: 81,
       cell: (range) => <ChoiceSelect label="Headings" value={range.split} choices={RANGE_SPLIT_CHOICES} on_change={(split) => update(range.id, { split })} />
     }
   ]
@@ -792,13 +791,13 @@ function DurationsEditor({ durations, on_change }: DurationsEditorProps) {
     on_change([...durations, task_duration(crypto.randomUUID(), { days: 1 })])
   }
 
-  // Widths are shares of the table's width, summing to the narrowest the Settings page draws it, so it never scrolls sideways.
+  // Shown as takes the width the unit columns leave, so the × keeps its own; the first column also holds the grip.
   const columns: TableColumn<TaskDuration>[] = [
     ...DURATION_UNITS.map(
-      (unit): TableColumn<TaskDuration> => ({
+      (unit, index): TableColumn<TaskDuration> => ({
         label: DURATION_UNIT_NAMES[unit],
         id: unit,
-        width: 56,
+        width: index === 0 ? 80 : 64,
         cell: (duration) => (
           <CommitInput
             type="number"
@@ -811,7 +810,7 @@ function DurationsEditor({ durations, on_change }: DurationsEditorProps) {
         )
       })
     ),
-    { label: 'Shown as', width: 96, cell: (duration) => duration_label(duration) }
+    { label: 'Shown as', cell: (duration) => duration_label(duration) }
   ]
 
   return (
