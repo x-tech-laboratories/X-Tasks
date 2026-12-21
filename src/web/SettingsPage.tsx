@@ -501,9 +501,7 @@ export function DateRangesEditor({ ranges, on_change }: DateRangesEditorProps) {
     on_change([...ranges, { id: crypto.randomUUID(), name: 'New range', comparison: 'is_between', from: 'start_of_this_day', to: 'end_of_this_day', inclusivity: '[]', split: 'none' }])
   }
 
-  // From applies unless the range is before a point, To unless it is after one, and Ends only between two. Widths are
-  // shares of the table's width in proportion to what each column holds, summing to the narrowest the Settings page
-  // draws it, so it never scrolls sideways; a select cut short shows its choice in full when opened.
+  // Widths are shares of the table's width, summing to the narrowest the Settings page draws it, so it never scrolls sideways.
   const columns: TableColumn<DateRange>[] = [
     {
       label: 'Name',
