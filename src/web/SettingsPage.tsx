@@ -508,6 +508,7 @@ const DATE_RANGES_SPEC: FormSpec<DateRangesRecord> = {
           row_form: {
             title: (range: DateRange, adding: boolean) => (adding ? 'Add range' : `Edit ${range.name}`),
             spec: DATE_RANGE_FORM,
+            wide: false,
             can_save: (range: DateRange) => range.name.trim() !== ''
           }
         }
@@ -518,7 +519,7 @@ const DATE_RANGES_SPEC: FormSpec<DateRangesRecord> = {
 
 // The date ranges in the order tasks are matched against them and their headings shown.
 export function DateRangesEditor({ ranges, on_change }: DateRangesEditorProps) {
-  return <SpecFields spec={DATE_RANGES_SPEC} record={{ date_ranges: ranges }} change={(patch) => patch.date_ranges && on_change(patch.date_ranges.map((range) => ({ ...range, name: range.name.trim() })))} />
+  return <SpecFields spec={DATE_RANGES_SPEC} full_width record={{ date_ranges: ranges }} change={(patch) => patch.date_ranges && on_change(patch.date_ranges.map((range) => ({ ...range, name: range.name.trim() })))} />
 }
 
 // ============================================================================
