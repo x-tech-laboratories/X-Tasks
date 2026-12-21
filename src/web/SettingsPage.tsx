@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
 
 import { CommitInput, Select, Switch } from '@x-tech-laboratories/x-app/web/react/controls'
-import { RowActions, SettingRow, Stack, moved, type SettingsCategory } from '@x-tech-laboratories/x-app/web/react/layout'
+import { SettingRow, Stack, type SettingsCategory } from '@x-tech-laboratories/x-app/web/react/layout'
+import { DataTable, type DataTableProps, type TableColumn } from '@x-tech-laboratories/x-app/web/react/table'
 import { SettingRows } from '@x-tech-laboratories/x-app/web/react/setting_rows'
 import { DATE_POINTS, date_point_label, type DateComparison, type DatePoint, type Inclusivity } from '@x-tech-laboratories/x-app/date_ranges'
 import { describe_rule } from '@x-tech-laboratories/x-app/recurrence'
@@ -378,6 +379,23 @@ export function task_settings_categories({ settings: stored, set_setting }: Page
 }
 
 // ============================================================================
+// List tables
+// ============================================================================
+
+// A section's list as a form table: its rows move by their grip, and it takes the section's whole width under the
+// section's own heading and description.
+function ListTable<Row extends object>(props: DataTableProps<Row>) {
+  return (
+    <div className="setting-row list">
+      <DataTable<Row> form {...props} />
+    </div>
+  )
+}
+
+// A cell that does not apply to its row.
+const NO_VALUE = <span className="muted">—</span>
+
+// ============================================================================
 // Reschedule options
 // ============================================================================
 
@@ -395,59 +413,61 @@ function RescheduleOptionsEditor({ options, on_change }: RescheduleOptionsEditor
     on_change(options.map((option) => (option.id === id ? { ...option, ...change } : option)))
   }
 
-  function move(from: number, to: number): void {
-    on_change(moved(options, from, to))
-  }
-
   function add(): void {
     on_change([...options, { id: crypto.randomUUID(), name: 'New option', mode: 'days', days: 7, rule: '' }])
   }
 
+  const columns: TableColumn<RescheduleOption>[] = [
+    {
+      label: 'Name',
+      cell: (option) => (
+        <CommitInput value={option.name} on_commit={(event) => update(option.id, { name: event.currentTarget.value.trim() || option.name })} aria-label="Option name" />
+      )
+    },
+    {
+      label: 'Kind',
+      width: 160,
+      cell: (option) => (
+        <select value={option.mode} onChange={(event) => update(option.id, { mode: event.currentTarget.value as RescheduleOption['mode'] })} aria-label="Option kind">
+          <option value="days">Days from today</option>
+          <option value="rule">Repeat rule</option>
+        </select>
+      )
+    },
+    {
+      label: 'Days or rule',
+      width: 224,
+      cell: (option) =>
+        option.mode === 'days' ? (
+          <CommitInput
+            type="number"
+            min="0"
+            step="1"
+            value={option.days}
+            on_commit={(event) => update(option.id, { days: Math.max(0, Math.round(Number(event.currentTarget.value) || 0)) })}
+            aria-label="Days from today"
+          />
+        ) : (
+          <button className="recurrence_button" onClick={() => set_picking_rule_id(option.id)}>
+            {(option.rule && describe_rule(option.rule, rule_format(null))) || 'Choose a rule'}
+          </button>
+        )
+    }
+  ]
+
   return (
     <>
-      {options.map((option, index) => (
-        <div key={option.id} className="setting-row reschedule_option">
-          <CommitInput
-            value={option.name}
-            on_commit={(event) => update(option.id, { name: event.currentTarget.value.trim() || option.name })}
-            aria-label="Option name"
-          />
-          <select
-            value={option.mode}
-            onChange={(event) => update(option.id, { mode: event.currentTarget.value as RescheduleOption['mode'] })}
-            aria-label="Option kind"
-          >
-            <option value="days">Days from today</option>
-            <option value="rule">Repeat rule</option>
-          </select>
-          {option.mode === 'days' ? (
-            <CommitInput
-              type="number"
-              min="0"
-              step="1"
-              className="input-xs"
-              value={option.days}
-              on_commit={(event) => update(option.id, { days: Math.max(0, Math.round(Number(event.currentTarget.value) || 0)) })}
-              aria-label="Days from today"
-            />
-          ) : (
-            <button className="recurrence_button reschedule_rule" onClick={() => set_picking_rule_id(option.id)}>
-              {(option.rule && describe_rule(option.rule, rule_format(null))) || 'Choose a rule'}
-            </button>
-          )}
-          <RowActions
-            index={index}
-            count={options.length}
-            remove_label={`Remove ${option.name}`}
-            on_move={move}
-            on_remove={() => on_change(options.filter((each) => each.id !== option.id))}
-          />
-        </div>
-      ))}
-
-      <button className="fit-content" onClick={add}>
-        Add option
-      </button>
+      <ListTable<RescheduleOption>
+        caption="Reschedule options"
+        columns={columns}
+        rows={options}
+        row_key={(option) => option.id}
+        row_label={(option) => option.name}
+        on_reorder={(next) => on_change(next)}
+        on_remove={(option) => on_change(options.filter((each) => each.id !== option.id))}
+        on_add={add}
+        add_label="Add option"
+      />
 
       {picking_option && (
         <RecurrencePicker
@@ -480,51 +500,77 @@ export function DateRangesEditor({ ranges, on_change }: DateRangesEditorProps) {
     on_change([...ranges, { id: crypto.randomUUID(), name: 'New range', comparison: 'is_between', from: 'start_of_this_day', to: 'end_of_this_day', inclusivity: '[]', split: 'none' }])
   }
 
-  return (
-    <>
-      {ranges.map((range, index) => (
-        <div key={range.id} className="setting-row reschedule_option date_range">
-          <CommitInput value={range.name} on_commit={(event) => update(range.id, { name: event.currentTarget.value.trim() || range.name })} aria-label="Range name" />
-          <select value={range.comparison} onChange={(event) => update(range.id, { comparison: event.currentTarget.value as DateComparison })} aria-label="Comparison">
-            {RANGE_COMPARISON_CHOICES.map(({ value, label }) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-          {range.comparison !== 'is_before' && <DatePointSelect label="From" point={range.from} on_change={(from) => update(range.id, { from })} />}
-          {range.comparison === 'is_between' && 'and'}
-          {range.comparison !== 'is_after' && <DatePointSelect label="To" point={range.to} on_change={(to) => update(range.id, { to })} />}
-          {range.comparison === 'is_between' && (
-            <select value={range.inclusivity} onChange={(event) => update(range.id, { inclusivity: event.currentTarget.value as Inclusivity })} aria-label="Ends">
-              {RANGE_INCLUSIVITY_CHOICES.map(({ value, label }) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          )}
-          <select value={range.split} onChange={(event) => update(range.id, { split: event.currentTarget.value as DateRangeSplit })} aria-label="Headings">
-            {RANGE_SPLIT_CHOICES.map(({ value, label }) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-          <RowActions
-            index={index}
-            count={ranges.length}
-            remove_label={`Remove ${range.name}`}
-            on_move={(from, to) => on_change(moved(ranges, from, to))}
-            on_remove={() => on_change(ranges.filter((each) => each.id !== range.id))}
-          />
-        </div>
-      ))}
+  // From applies unless the range is before a point, To unless it is after one, and Ends only between two.
+  const columns: TableColumn<DateRange>[] = [
+    {
+      label: 'Name',
+      width: 144,
+      cell: (range) => <CommitInput value={range.name} on_commit={(event) => update(range.id, { name: event.currentTarget.value.trim() || range.name })} aria-label="Range name" />
+    },
+    {
+      label: 'Comparison',
+      width: 104,
+      cell: (range) => (
+        <ChoiceSelect label="Comparison" value={range.comparison} choices={RANGE_COMPARISON_CHOICES} on_change={(comparison) => update(range.id, { comparison })} />
+      )
+    },
+    {
+      label: 'From',
+      width: 170,
+      cell: (range) => (range.comparison === 'is_before' ? NO_VALUE : <DatePointSelect label="From" point={range.from} on_change={(from) => update(range.id, { from })} />)
+    },
+    {
+      label: 'To',
+      width: 170,
+      cell: (range) => (range.comparison === 'is_after' ? NO_VALUE : <DatePointSelect label="To" point={range.to} on_change={(to) => update(range.id, { to })} />)
+    },
+    {
+      label: 'Ends',
+      width: 180,
+      cell: (range) =>
+        range.comparison !== 'is_between' ? NO_VALUE : (
+          <ChoiceSelect label="Ends" value={range.inclusivity} choices={RANGE_INCLUSIVITY_CHOICES} on_change={(inclusivity) => update(range.id, { inclusivity })} />
+        )
+    },
+    {
+      label: 'Headings',
+      width: 132,
+      cell: (range) => <ChoiceSelect label="Headings" value={range.split} choices={RANGE_SPLIT_CHOICES} on_change={(split) => update(range.id, { split })} />
+    }
+  ]
 
-      <button className="fit-content" onClick={add}>
-        Add range
-      </button>
-    </>
+  return (
+    <ListTable<DateRange>
+      caption="Date ranges"
+      columns={columns}
+      rows={ranges}
+      row_key={(range) => range.id}
+      row_label={(range) => range.name}
+      on_reorder={(next) => on_change(next)}
+      on_remove={(range) => on_change(ranges.filter((each) => each.id !== range.id))}
+      on_add={add}
+      add_label="Add range"
+    />
+  )
+}
+
+interface ChoiceSelectProps<Value extends string> {
+  label: string
+  value: Value
+  choices: { value: Value; label: string }[]
+  on_change: (value: Value) => void
+}
+
+// A select of a few fixed choices, named by its column.
+function ChoiceSelect<Value extends string>({ label, value, choices, on_change }: ChoiceSelectProps<Value>) {
+  return (
+    <select value={value} onChange={(event) => on_change(event.currentTarget.value as Value)} aria-label={label}>
+      {choices.map((choice) => (
+        <option key={choice.value} value={choice.value}>
+          {choice.label}
+        </option>
+      ))}
+    </select>
   )
 }
 
@@ -559,26 +605,37 @@ interface DetailSectionsEditorProps {
   on_change_hidden: (hidden: string[]) => void
 }
 
-// Each section of a task's details with a switch to show it and buttons to move it up or down.
+interface DetailSectionRow {
+  section: TaskDetailSection
+  name: string
+}
+
+// Each section of a task's details with a switch to show it, moved up or down by its grip; none can be removed.
 function DetailSectionsEditor({ order, hidden, tag_groups, on_change_order, on_change_hidden }: DetailSectionsEditorProps) {
   function set_shown(section: TaskDetailSection, is_shown: boolean): void {
     const others = hidden.filter((each) => each !== section)
     on_change_hidden(is_shown ? others : [...others, section])
   }
 
+  const rows = order.map((section): DetailSectionRow => ({ section, name: detail_section_name(section, tag_groups) }))
+  const columns: TableColumn<DetailSectionRow>[] = [
+    { label: 'Section', card_label: false, cell: (row) => row.name },
+    {
+      label: 'Shown',
+      width: 112,
+      cell: (row) => <Switch label={`Show ${row.name}`} checked={!hidden.includes(row.section)} on_change={(is_shown) => set_shown(row.section, is_shown)} />
+    }
+  ]
+
   return (
-    <>
-      {order.map((section, index) => {
-        const name = detail_section_name(section, tag_groups)
-        return (
-          <div key={section} className="setting-row reschedule_option">
-            <span className="detail_section_name">{name}</span>
-            <Switch label={`Show ${name}`} checked={!hidden.includes(section)} on_change={(is_shown) => set_shown(section, is_shown)} />
-            <RowActions index={index} count={order.length} remove_label="" on_move={(from, to) => on_change_order(moved(order, from, to))} />
-          </div>
-        )
-      })}
-    </>
+    <ListTable<DetailSectionRow>
+      caption="Task detail sections"
+      columns={columns}
+      rows={rows}
+      row_key={(row) => row.section}
+      row_label={(row) => row.name}
+      on_reorder={(next) => on_change_order(next.map((row) => row.section))}
+    />
   )
 }
 
@@ -598,10 +655,6 @@ function RelationshipsEditor({ relationships, tasks, on_change }: RelationshipsE
     on_change(relationships.map((relationship) => (relationship.id === id ? { ...relationship, ...change } : relationship)))
   }
 
-  function move(from: number, to: number): void {
-    on_change(moved(relationships, from, to))
-  }
-
   function add(): void {
     on_change([...relationships, { id: crypto.randomUUID(), name: 'Depends on', inverse_name: 'Needed by', waiter: 'first' }])
   }
@@ -613,48 +666,48 @@ function RelationshipsEditor({ relationships, tasks, on_change }: RelationshipsE
     on_change(relationships.filter((each) => each.id !== relationship.id))
   }
 
-  return (
-    <>
-      {relationships.map((relationship, index) => (
-        <div key={relationship.id} className="setting-row reschedule_option">
-          <div className="relationship_names">
-            A
-            <CommitInput
-              value={relationship.name}
-              on_commit={(event) => update(relationship.id, { name: event.currentTarget.value.trim() || relationship.name })}
-              aria-label="Name"
-            />
-            B, and B
-            <CommitInput
-              value={relationship.inverse_name}
-              on_commit={(event) => update(relationship.id, { inverse_name: event.currentTarget.value.trim() || relationship.inverse_name })}
-              aria-label="Inverse name"
-            />
-            A
-          </div>
-          <select
-            value={relationship.waiter}
-            onChange={(event) => update(relationship.id, { waiter: event.currentTarget.value as TaskRelationship['waiter'] })}
-            aria-label="Which task depends on the other"
-          >
-            <option value="none">Neither depends on the other</option>
-            <option value="first">A depends on B</option>
-            <option value="second">B depends on A</option>
-          </select>
-          <RowActions
-            index={index}
-            count={relationships.length}
-            remove_label={`Remove ${relationship.name}`}
-            on_move={move}
-            on_remove={() => remove(relationship)}
-          />
-        </div>
-      ))}
+  const columns: TableColumn<TaskRelationship>[] = [
+    {
+      label: 'A … B',
+      cell: (relationship) => (
+        <CommitInput value={relationship.name} on_commit={(event) => update(relationship.id, { name: event.currentTarget.value.trim() || relationship.name })} aria-label="Name" />
+      )
+    },
+    {
+      label: 'B … A',
+      cell: (relationship) => (
+        <CommitInput
+          value={relationship.inverse_name}
+          on_commit={(event) => update(relationship.id, { inverse_name: event.currentTarget.value.trim() || relationship.inverse_name })}
+          aria-label="Inverse name"
+        />
+      )
+    },
+    {
+      label: 'Depends',
+      width: 240,
+      cell: (relationship) => (
+        <select value={relationship.waiter} onChange={(event) => update(relationship.id, { waiter: event.currentTarget.value as TaskRelationship['waiter'] })} aria-label="Which task depends on the other">
+          <option value="none">Neither depends on the other</option>
+          <option value="first">A depends on B</option>
+          <option value="second">B depends on A</option>
+        </select>
+      )
+    }
+  ]
 
-      <button className="fit-content" onClick={add}>
-        Add relationship
-      </button>
-    </>
+  return (
+    <ListTable<TaskRelationship>
+      caption="Relationships"
+      columns={columns}
+      rows={relationships}
+      row_key={(relationship) => relationship.id}
+      row_label={(relationship) => relationship.name}
+      on_reorder={(next) => on_change(next)}
+      on_remove={remove}
+      on_add={add}
+      add_label="Add relationship"
+    />
   )
 }
 
@@ -665,6 +718,11 @@ function RelationshipsEditor({ relationships, tasks, on_change }: RelationshipsE
 interface TagColorsEditorProps {
   colors: string[]
   on_change: (colors: string[]) => void
+}
+
+interface TagColorRow {
+  index: number
+  color: string
 }
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i
@@ -678,35 +736,31 @@ function TagColorsEditor({ colors, on_change }: TagColorsEditorProps) {
     else input.value = colors[index]!
   }
 
-  function move(from: number, to: number): void {
-    on_change(moved(colors, from, to))
-  }
+  const rows = colors.map((color, index): TagColorRow => ({ index, color }))
+  const columns: TableColumn<TagColorRow>[] = [
+    {
+      label: 'Swatch',
+      width: 96,
+      cell: (row) => <input type="color" value={row.color} onChange={(event) => update(row.index, event.currentTarget)} aria-label="Colour" />
+    },
+    {
+      label: 'Code',
+      cell: (row) => <CommitInput className="tag_color_hex" value={row.color} on_commit={(event) => update(row.index, event.currentTarget)} aria-label="Colour code" />
+    }
+  ]
 
   return (
-    <>
-      {colors.map((color, index) => (
-        <div key={`${index}-${color}`} className="setting-row reschedule_option">
-          <input type="color" className="tag_color_custom" value={color} onChange={(event) => update(index, event.currentTarget)} aria-label="Colour" />
-          <CommitInput
-            className="tag_color_hex"
-            value={color}
-            on_commit={(event) => update(index, event.currentTarget)}
-            aria-label="Colour code"
-          />
-          <RowActions
-            index={index}
-            count={colors.length}
-            remove_label={`Remove ${color}`}
-            on_move={move}
-            on_remove={() => on_change(colors.filter((_each, at) => at !== index))}
-          />
-        </div>
-      ))}
-
-      <button className="fit-content" onClick={() => on_change([...colors, '#64748b'])}>
-        Add colour
-      </button>
-    </>
+    <ListTable<TagColorRow>
+      caption="Tag colours"
+      columns={columns}
+      rows={rows}
+      row_key={(row) => `${row.index}-${row.color}`}
+      row_label={(row) => row.color}
+      on_reorder={(next) => on_change(next.map((row) => row.color))}
+      on_remove={(row) => on_change(colors.filter((_each, at) => at !== row.index))}
+      on_add={() => on_change([...colors, '#64748b'])}
+      add_label="Add colour"
+    />
   )
 }
 
@@ -719,12 +773,12 @@ interface DurationsEditorProps {
   on_change: (durations: TaskDuration[]) => void
 }
 
-const DURATION_UNIT_SHORT_NAMES: Record<(typeof DURATION_UNITS)[number], string> = {
-  months: 'mo',
-  weeks: 'wk',
-  days: 'd',
-  hours: 'h',
-  minutes: 'min'
+const DURATION_UNIT_NAMES: Record<(typeof DURATION_UNITS)[number], string> = {
+  months: 'Months',
+  weeks: 'Weeks',
+  days: 'Days',
+  hours: 'Hours',
+  minutes: 'Minutes'
 }
 
 // The gaps the Duration list in a task's details offers, in the order shown here.
@@ -733,47 +787,43 @@ function DurationsEditor({ durations, on_change }: DurationsEditorProps) {
     on_change(durations.map((duration) => (duration.id === id ? { ...duration, ...change } : duration)))
   }
 
-  function move(from: number, to: number): void {
-    on_change(moved(durations, from, to))
-  }
-
   function add(): void {
     on_change([...durations, task_duration(crypto.randomUUID(), { days: 1 })])
   }
 
-  return (
-    <>
-      {durations.map((duration, index) => (
-        <div key={duration.id} className="setting-row reschedule_option">
-          {DURATION_UNITS.map((unit) => (
-            <label key={unit} className="duration_amount">
-              <CommitInput
-                type="number"
-                min="0"
-                step="1"
-                className="input-xs"
-                value={duration[unit]}
-                on_commit={(event) => update(duration.id, { [unit]: Math.max(0, Math.round(Number(event.currentTarget.value) || 0)) })}
-                aria-label={unit}
-              />
-              <span>{DURATION_UNIT_SHORT_NAMES[unit]}</span>
-            </label>
-          ))}
-          <span className="duration_preview">{duration_label(duration)}</span>
-          <RowActions
-            index={index}
-            count={durations.length}
-            remove_label={`Remove ${duration_label(duration)}`}
-            on_move={move}
-            on_remove={() => on_change(durations.filter((each) => each.id !== duration.id))}
+  const columns: TableColumn<TaskDuration>[] = [
+    ...DURATION_UNITS.map(
+      (unit): TableColumn<TaskDuration> => ({
+        label: DURATION_UNIT_NAMES[unit],
+        id: unit,
+        width: 88,
+        cell: (duration) => (
+          <CommitInput
+            type="number"
+            min="0"
+            step="1"
+            value={duration[unit]}
+            on_commit={(event) => update(duration.id, { [unit]: Math.max(0, Math.round(Number(event.currentTarget.value) || 0)) })}
+            aria-label={unit}
           />
-        </div>
-      ))}
+        )
+      })
+    ),
+    { label: 'Shown as', cell: (duration) => duration_label(duration) }
+  ]
 
-      <button className="fit-content" onClick={add}>
-        Add duration
-      </button>
-    </>
+  return (
+    <ListTable<TaskDuration>
+      caption="Durations"
+      columns={columns}
+      rows={durations}
+      row_key={(duration) => duration.id}
+      row_label={(duration) => duration_label(duration)}
+      on_reorder={(next) => on_change(next)}
+      on_remove={(duration) => on_change(durations.filter((each) => each.id !== duration.id))}
+      on_add={add}
+      add_label="Add duration"
+    />
   )
 }
 
