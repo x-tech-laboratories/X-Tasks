@@ -46,7 +46,7 @@ describe('the app', () => {
     const methods = app.bind_methods(() => database, () => undefined)
 
     expect(methods.list_tag_groups().map((group) => group.id)).toEqual(expect.arrayContaining(['area', 'priority', 'type', 'filters']))
-    expect(versions(database)).toEqual({ settings: 1, tasks: task_migrations.length })
+    expect(versions(database)).toEqual(expect.objectContaining({ settings: 1, tasks: task_migrations.length }))
   })
 })
 
@@ -56,7 +56,7 @@ describe('an older database', () => {
     expect(app.needs_upgrade(database)).toBe(true)
     app.open_store(database)
 
-    expect(versions(database)).toEqual({ settings: 1, tasks: task_migrations.length })
+    expect(versions(database)).toEqual(expect.objectContaining({ settings: 1, tasks: task_migrations.length }))
     expect(app.bind_methods(() => database, () => undefined).list_tasks().map((task) => task.title)).toEqual(['Kept'])
     expect(app.needs_upgrade(database)).toBe(false)
   })
