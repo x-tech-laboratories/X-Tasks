@@ -108,6 +108,6 @@ describe('the MCP endpoint at /api/mcp', () => {
     expect(read.statusCode).toBe(200)
     expect(read.body).not.toContain('"isError":true')
     const refused = await rpc(reader, 'tools/call', { name: 'run_tool', arguments: { name: 'add_task', arguments: { title: 'No' } } })
-    expect(refused.body).toContain('This token can only read.')
+    expect(refused.body).toContain('it needs data:use')
   })
 })
