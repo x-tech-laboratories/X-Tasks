@@ -53,7 +53,8 @@ The types in `src/shared/tasks.ts` describe it:
 - **Tag** — belongs to a group, may have a `parent_id` for nesting, a colour, an icon, and, in a rule group, a
   `TagRule`.
 - **TagRule** — `match: 'all' | 'any'` and a list of `RuleCondition`s. A `nested` condition is itself a `TagRule`,
-  so groups of all and any conditions nest to any depth.
+  so groups of all and any conditions nest to any depth. A stored rule can still hold condition kinds of an older version;
+  `list_tags` reads it through `stored_rule` in `src/shared/saved_rules.ts`, which gives them as today's.
 - **Completion** — one tick of a task, kept for streaks and reports.
 
 ### One list, nested

@@ -34,7 +34,7 @@ describe('trilium search', () => {
     ['#dueDate <= TODAY+7', { kind: 'date', field: 'due', relation: 'on_or_before', day: '2026-03-18' }, []],
     ['#Errands OR #Home', { kind: 'or', items: [{ kind: 'tag', tag_ids: ['errands'] }, { kind: 'tag', tag_ids: ['home'] }] }, []],
     ['note.title *=* invoice', { kind: 'text', text: 'invoice', field: 'title', match: 'contains' }, []],
-    ['NOT(#recurrence) #dueDate', { kind: 'and', items: [{ kind: 'not', item: { kind: 'condition', condition: { kind: 'recurring', is_recurring: true } } }, { kind: 'has_date', field: 'due', is_set: true }] }, []],
+    ['NOT(#recurrence) #dueDate', { kind: 'and', items: [{ kind: 'not', item: { kind: 'condition', condition: { kind: 'repeats', when: 'yes' } } }, { kind: 'has_date', field: 'due', is_set: true }] }, []],
     ['#area', { kind: 'condition', condition: { kind: 'group', group_id: 'area', has_tag: true } }, []],
     ['#area *=* o', { kind: 'tag', tag_ids: ['work', 'home'] }, []],
     ['#area != Work', { kind: 'not', item: { kind: 'tag', tag_ids: ['work'] } }, []],

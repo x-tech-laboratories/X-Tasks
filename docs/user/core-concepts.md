@@ -81,8 +81,9 @@ hand. Each rule tag has a **rule**: a set of conditions, matched by *all* or *an
 
 - the task's **other tags** and **filter groups** (has *Work*, has no tag from *Priority*);
 - its **status** (done or not), and when it was **completed**;
-- its **start date** and **due date** (overdue, today, within the next N days, not set);
-- whether it **repeats**;
+- its **start date** and **due date** (has passed, today, within the next or past so many days, weeks, months or years, not
+  set);
+- whether it **repeats**, and how often;
 - whether it is a **subtask** or top-level, its **level** in the tree (top level, level *N*, *N* or deeper, *N*
   or higher), whether it is a **leaf** with no subtasks, and whether it has **open subtasks**;
 - whether it has **any tags at all**;
@@ -98,12 +99,12 @@ Some examples:
 
 | Rule tag        | Conditions (match all)                                                 |
 | :-------------- | :--------------------------------------------------------------------- |
-| Overdue         | Status *is not done*; Due date *is overdue*                            |
-| This week       | Status *is not done*; Due date *is within the next 7 days*             |
-| Quick wins      | Status *is not done*; Tag *is* Low energy; Nesting *is a top-level task* |
+| Overdue         | Status *is not done*; Date *Due has passed*                            |
+| This week       | Status *is not done*; Date *Due is within the next 7 days*             |
+| Quick wins      | Status *is not done*; Tag *has* Low energy; Level *is top level*       |
 | Blocked         | Relationship *has* Waits on *an open task*                             |
-| Needs triage    | Filter group *has no tag from* Area                                    |
-| Done this week  | Completed in the last *7 days*                                         |
+| Needs triage    | Tag *does not have any tag from* Area                                  |
+| Done this week  | Date *Completed is within the past 7 days*                             |
 
 Rule tags show on task rows with a dashed outline, filter the sidebar like any tag, can be combined with plain tags,
 and can be counted on the Reports page. Every new database comes with a **Filters** rule group holding two presets:

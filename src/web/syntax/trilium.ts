@@ -138,7 +138,7 @@ function label_query(label: string, operator: string | null, value: string | nul
     const date_field = DATE_LABELS[key]
     if (date_field) return negated({ kind: 'has_date', field: date_field, is_set: true })
     if (key === 'done') return negated({ kind: 'condition', condition: { kind: 'status', is_done: true } })
-    if (key === 'recurrence') return negated({ kind: 'condition', condition: { kind: 'recurring', is_recurring: true } })
+    if (key === 'recurrence') return negated({ kind: 'condition', condition: { kind: 'repeats', when: 'yes' } })
     const group = group_named(name, context)
     if (group && tags_named(name, context, true).length === 0) {
       return negated({ kind: 'condition', condition: { kind: 'group', group_id: group.id, has_tag: true } })

@@ -148,7 +148,7 @@ function term_query(text: string, context: SyntaxContext, problems: string[]): S
   if (lower === 'yesterday') return { kind: 'date', field: 'date', relation: 'on', day: day_of(add_days(today, -1)) }
   if (lower === 'overdue' || lower === 'od') return { kind: 'overdue', field: 'date' }
   if (lower === 'no date' || lower === 'no due date') return { kind: 'has_date', field: 'date', is_set: false }
-  if (lower === 'recurring') return { kind: 'condition', condition: { kind: 'recurring', is_recurring: true } }
+  if (lower === 'recurring') return { kind: 'condition', condition: { kind: 'repeats', when: 'yes' } }
   if (lower === 'subtask') return { kind: 'condition', condition: { kind: 'subtask', is_subtask: true } }
   if (lower === 'no labels') return { kind: 'condition', condition: { kind: 'tagged', is_tagged: false } }
 
