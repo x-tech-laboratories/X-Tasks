@@ -3,6 +3,7 @@ import { in_transaction, type SqlDatabase } from '@x-tech-laboratories/x-app/sql
 
 import { settings_from, type Settings } from './settings.ts'
 import { as_code_block } from '@x-tech-laboratories/x-app/web/markdown_text'
+import { stored_rule } from './saved_rules.ts'
 import { EMPTY_RULE, type Completion, type CompletionLogChange, type Tag, type TagGroup, type TagRule, type Task, type TaskLink, type TaskSchedule } from './tasks.ts'
 import type { TimeEntry } from './time_tracking.ts'
 import { advance_pomodoro, pomodoro_in_phase, type PomodoroState } from './pomodoro.ts'
@@ -670,7 +671,7 @@ export function list_tags(database: SqlDatabase): Tag[] {
     rule: string | null
     shows_on_rows: number
   })[]
-  return rows.map((row) => ({ ...row, rule: row.rule === null ? null : (JSON.parse(row.rule) as TagRule), shows_on_rows: row.shows_on_rows !== 0 }))
+  return rows.map((row) => ({ ...row, rule: stored_rule(row.rule), shows_on_rows: row.shows_on_rows !== 0 }))
 }
 
 export function add_tag(database: SqlDatabase, name: string, group_id: string, parent_id: string | null, rule: TagRule | null, color: string | null, icon: string | null, shows_on_rows: boolean): Tag {

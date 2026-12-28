@@ -102,12 +102,27 @@ export interface TagRule {
 
 export const EMPTY_RULE: TagRule = { match: 'all', conditions: [] }
 
-export type DueCondition = 'overdue' | 'today' | 'within_days' | 'any' | 'none'
+// The task's date a date condition reads; a completed date offers only the tests today and within_past.
+export type RuleDateField = 'due' | 'start' | 'completed'
 
-export type StartCondition = 'started' | 'not_started' | 'passed_or_none' | 'none'
+export type DateTest = 'passed' | 'not_passed' | 'today' | 'within_next' | 'within_past' | 'set' | 'not_set'
+
+export type CalendarUnit = 'days' | 'weeks' | 'months' | 'years'
+
+// Only the two tests for a date within the next or past so many units read the count and unit; the others keep them for a later change of test.
+export interface DateCondition {
+  kind: 'date'
+  field: RuleDateField
+  when: DateTest
+  count: number
+  unit: CalendarUnit
+}
 
 // How often a repeating task comes round, as the FREQ part of its recurrence rule.
 export type RepeatFrequency = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY'
+
+// Whether a task repeats at all, or every so many units as its rule is written; without a count, any number of them.
+export type RepeatsCondition = { kind: 'repeats'; when: 'yes' | 'no' } | { kind: 'repeats'; when: 'every'; count: number | null; unit: CalendarUnit }
 
 // Where a task sits in the tree; levels count from 1, the top level, and a leaf is a task with no subtasks.
 export type LevelCondition = 'top' | 'at' | 'at_least' | 'at_most' | 'leaf' | 'branch'
@@ -116,11 +131,8 @@ export type RuleCondition =
   | { kind: 'status'; is_done: boolean }
   | { kind: 'tag'; tag_id: string; has_tag: boolean; held_by?: TagHolder }
   | { kind: 'group'; group_id: string; has_tag: boolean; held_by?: TagHolder }
-  | { kind: 'due'; when: DueCondition; days: number }
-  | { kind: 'start'; when: StartCondition }
-  | { kind: 'completed_within'; days: number }
-  | { kind: 'recurring'; is_recurring: boolean }
-  | { kind: 'frequency'; freq: RepeatFrequency }
+  | DateCondition
+  | RepeatsCondition
   | { kind: 'filter'; tag_id: string; is_match: boolean }
   | { kind: 'subtask'; is_subtask: boolean }
   | { kind: 'open_subtasks'; has_open: boolean }

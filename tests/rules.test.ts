@@ -56,7 +56,7 @@ describe('nested condition groups', () => {
   const is_open: RuleCondition = { kind: 'status', is_done: false }
   const has_work: RuleCondition = { kind: 'tag', tag_id: 'work', has_tag: true }
   const has_home: RuleCondition = { kind: 'tag', tag_id: 'home', has_tag: true }
-  const repeats: RuleCondition = { kind: 'recurring', is_recurring: true }
+  const repeats: RuleCondition = { kind: 'repeats', when: 'yes' }
 
   function matching(rule: TagRule): string[] {
     return all_tasks.filter((task) => rule_matches(rule, task, all_tasks, chain_tag_ids_of(task, all_tasks), tags)).map((task) => task.id)
@@ -120,12 +120,12 @@ describe('level conditions', () => {
 })
 
 // ============================================================================
-// Repeat frequency and rule filter conditions
+// Repeats and rule filter conditions
 // ============================================================================
 
-describe('repeat frequency and rule filter conditions', () => {
-  const routines = make_tag({ id: 'routines', group_id: 'views', rule: { match: 'all', conditions: [{ kind: 'recurring', is_recurring: true }] } })
-  const weekly = make_tag({ id: 'weekly', group_id: 'views', rule: { match: 'all', conditions: [{ kind: 'filter', tag_id: 'routines', is_match: true }, { kind: 'frequency', freq: 'WEEKLY' }] } })
+describe('repeats and rule filter conditions', () => {
+  const routines = make_tag({ id: 'routines', group_id: 'views', rule: { match: 'all', conditions: [{ kind: 'repeats', when: 'yes' }] } })
+  const weekly = make_tag({ id: 'weekly', group_id: 'views', rule: { match: 'all', conditions: [{ kind: 'filter', tag_id: 'routines', is_match: true }, { kind: 'repeats', when: 'every', count: null, unit: 'weeks' }] } })
   const loop_a = make_tag({ id: 'loop_a', group_id: 'views', rule: { match: 'all', conditions: [{ kind: 'filter', tag_id: 'loop_b', is_match: true }] } })
   const loop_b = make_tag({ id: 'loop_b', group_id: 'views', rule: { match: 'all', conditions: [{ kind: 'filter', tag_id: 'loop_a', is_match: true }] } })
   const tags = [routines, weekly, loop_a, loop_b]
@@ -145,9 +145,9 @@ describe('repeat frequency and rule filter conditions', () => {
     expect(frequency_of('')).toBe('')
   })
 
-  test('repeats every matches on the frequency, whatever the interval', () => {
-    expect(matching({ match: 'all', conditions: [{ kind: 'frequency', freq: 'WEEKLY' }] })).toEqual(['gym', 'fortnightly'])
-    expect(matching({ match: 'all', conditions: [{ kind: 'frequency', freq: 'DAILY' }] })).toEqual(['meds'])
+  test('every with no number matches on the frequency, whatever the interval', () => {
+    expect(matching({ match: 'all', conditions: [{ kind: 'repeats', when: 'every', count: null, unit: 'weeks' }] })).toEqual(['gym', 'fortnightly'])
+    expect(matching({ match: 'all', conditions: [{ kind: 'repeats', when: 'every', count: null, unit: 'days' }] })).toEqual(['meds'])
   })
 
   test('a rule filter condition matches what the named filter matches', () => {

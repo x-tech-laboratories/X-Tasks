@@ -44,7 +44,7 @@ describe('todoist search', () => {
         { kind: 'not', item: { kind: 'tag', tag_ids: ['home'] } }
       ]
     }],
-    ['no date, recurring', { kind: 'or', items: [{ kind: 'has_date', field: 'date', is_set: false }, { kind: 'condition', condition: { kind: 'recurring', is_recurring: true } }] }],
+    ['no date, recurring', { kind: 'or', items: [{ kind: 'has_date', field: 'date', is_set: false }, { kind: 'condition', condition: { kind: 'repeats', when: 'yes' } }] }],
     ['due before: fri', { kind: 'date', field: 'date', relation: 'before', day: '2026-03-13' }],
     ['search: Invoice', { kind: 'text', text: 'Invoice', field: 'any', match: 'contains' }],
     ['p4', { kind: 'condition', condition: { kind: 'group', group_id: 'priority', has_tag: false } }],

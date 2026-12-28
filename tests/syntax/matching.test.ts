@@ -40,7 +40,7 @@ describe('query_matches', () => {
     ['a done date read back as a local day', { kind: 'date', field: 'done', relation: 'on', day: '2026-03-02' }, ['done']],
     ['a missing start date', { kind: 'has_date', field: 'start', is_set: false }, ['parent', 'subtask', 'done']],
     ['overdue open tasks, counting the time', { kind: 'overdue', field: 'due' }, ['parent', 'subtask']],
-    ['a rule condition', { kind: 'condition', condition: { kind: 'recurring', is_recurring: true } }, ['client_call']],
+    ['a rule condition', { kind: 'condition', condition: { kind: 'repeats', when: 'yes' } }, ['client_call']],
     ['not', { kind: 'not', item: { kind: 'tag', tag_ids: ['work'] } }, ['done']],
     ['and', { kind: 'and', items: [{ kind: 'tag', tag_ids: ['work'] }, { kind: 'has_date', field: 'due', is_set: true }] }, ['parent', 'subtask']],
     ['or', { kind: 'or', items: [{ kind: 'tag', tag_ids: ['home'] }, { kind: 'tag', tag_ids: ['clients'] }] }, ['client_call', 'done']]

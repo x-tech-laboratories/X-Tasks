@@ -143,18 +143,18 @@ type ExampleCondition =
   | { kind: 'nested'; match: TagRule['match']; conditions: ExampleCondition[] }
 
 const EXAMPLE_FILTERS: { name: string; color: string | null; match: TagRule['match']; conditions: ExampleCondition[] }[] = [
-  { name: 'Overdue', color: '#e5484d', match: 'all', conditions: [{ kind: 'status', is_done: false }, { kind: 'due', when: 'overdue', days: 7 }] },
-  { name: 'Due this week', color: '#e8a33d', match: 'all', conditions: [{ kind: 'status', is_done: false }, { kind: 'due', when: 'within_days', days: 7 }] },
+  { name: 'Overdue', color: '#e5484d', match: 'all', conditions: [{ kind: 'status', is_done: false }, { kind: 'date', field: 'due', when: 'passed', count: 7, unit: 'days' }] },
+  { name: 'Due this week', color: '#e8a33d', match: 'all', conditions: [{ kind: 'status', is_done: false }, { kind: 'date', field: 'due', when: 'within_next', count: 7, unit: 'days' }] },
   {
     name: 'Urgent',
     color: '#e5484d',
     match: 'all',
-    conditions: [{ kind: 'status', is_done: false }, { kind: 'nested', match: 'any', conditions: [{ kind: 'tag_named', name: 'High', has_tag: true }, { kind: 'due', when: 'today', days: 7 }] }]
+    conditions: [{ kind: 'status', is_done: false }, { kind: 'nested', match: 'any', conditions: [{ kind: 'tag_named', name: 'High', has_tag: true }, { kind: 'date', field: 'due', when: 'today', count: 7, unit: 'days' }] }]
   },
-  { name: 'Habits and routines', color: '#3fb27f', match: 'all', conditions: [{ kind: 'recurring', is_recurring: true }] },
-  { name: 'Unscheduled', color: null, match: 'all', conditions: [{ kind: 'status', is_done: false }, { kind: 'due', when: 'none', days: 7 }, { kind: 'start', when: 'none' }] },
+  { name: 'Habits and routines', color: '#3fb27f', match: 'all', conditions: [{ kind: 'repeats', when: 'yes' }] },
+  { name: 'Unscheduled', color: null, match: 'all', conditions: [{ kind: 'status', is_done: false }, { kind: 'date', field: 'due', when: 'not_set', count: 7, unit: 'days' }, { kind: 'date', field: 'start', when: 'not_set', count: 7, unit: 'days' }] },
   { name: 'No project', color: null, match: 'all', conditions: [{ kind: 'status', is_done: false }, { kind: 'group_named', name: PROJECTS_GROUP, has_tag: false }, { kind: 'subtask', is_subtask: false }] },
-  { name: 'Done this week', color: '#4f8fe6', match: 'all', conditions: [{ kind: 'completed_within', days: 7 }] }
+  { name: 'Done this week', color: '#4f8fe6', match: 'all', conditions: [{ kind: 'date', field: 'completed', when: 'within_past', count: 7, unit: 'days' }] }
 ]
 
 // ============================================================================

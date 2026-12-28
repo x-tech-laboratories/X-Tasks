@@ -1,12 +1,15 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FocusEvent, type FormEvent } from 'react'
 
-import { ColorPicker, TreePicker } from '@x-tech-laboratories/x-app/web/react/controls'
+import { ColorPicker, NumberField, TreePicker } from '@x-tech-laboratories/x-app/web/react/controls'
 import { Dialog } from '@x-tech-laboratories/x-app/web/react/dialog'
 import { EmojiField } from '@x-tech-laboratories/x-app/web/react/emoji_picker'
 
-import { EMPTY_RULE, type DueCondition, type LevelCondition, type LinkDirection, type LinkTarget, type RepeatFrequency, type RuleCondition, type StartCondition, type Tag, type TagGroup, type TagHolder, type TagRule, type Task } from '../shared/tasks.ts'
+import { EMPTY_RULE, type CalendarUnit, type DateCondition, type DateTest, type LinkDirection, type LinkTarget, type RepeatsCondition, type RuleCondition, type RuleDateField, type Tag, type TagGroup, type TagHolder, type TagRule, type Task } from '../shared/tasks.ts'
 import type { TaskRelationship } from '../shared/settings.ts'
-import { CONDITION_CHOICES, default_condition, rule_matches, rule_refers_to, TAG_HOLDER_CHOICES, type ConditionKind } from './rules.ts'
+import {
+  CONDITION_CHOICES, DATE_FIELD_CHOICES, date_test_choices, default_condition, has_tag_of, LEVEL_CHOICES, level_test_of, offered_kind, rule_matches, rule_refers_to,
+  TAG_CHOICES, TAG_HOLDER_CHOICES, with_date_field, with_has_tag, with_level_test, with_tag_kind, type LevelRowCondition, type LevelTest, type OfferedKind, type TagCondition
+} from './rules.ts'
 import { subtree_ids } from '@x-tech-laboratories/x-app/web/tree'
 import { chain_tag_ids_of, tag_path } from './views.ts'
 
@@ -14,36 +17,12 @@ import { chain_tag_ids_of, tag_path } from './views.ts'
 // Choices
 // ============================================================================
 
-const DUE_CHOICES: { value: DueCondition; label: string }[] = [
-  { value: 'overdue', label: 'is overdue' },
-  { value: 'today', label: 'is today' },
-  { value: 'within_days', label: 'is within the next' },
-  { value: 'any', label: 'is set' },
-  { value: 'none', label: 'is not set' }
-]
+const REPEAT_CHOICES = ['yes', 'no', 'every'] as const
 
-const FREQUENCY_CHOICES: { value: RepeatFrequency; label: string }[] = [
-  { value: 'DAILY', label: 'day' },
-  { value: 'WEEKLY', label: 'week' },
-  { value: 'MONTHLY', label: 'month' },
-  { value: 'YEARLY', label: 'year' }
-]
+const CALENDAR_UNITS: CalendarUnit[] = ['days', 'weeks', 'months', 'years']
 
-const START_CHOICES: { value: StartCondition; label: string }[] = [
-  { value: 'started', label: 'has passed' },
-  { value: 'not_started', label: 'has not passed or is not set' },
-  { value: 'passed_or_none', label: 'has passed or is not set' },
-  { value: 'none', label: 'is not set' }
-]
-
-const LEVEL_CHOICES: { value: LevelCondition; label: string; takes_level: boolean }[] = [
-  { value: 'top', label: 'is top level', takes_level: false },
-  { value: 'at', label: 'is at level', takes_level: true },
-  { value: 'at_least', label: 'is at level or deeper', takes_level: true },
-  { value: 'at_most', label: 'is at level or higher', takes_level: true },
-  { value: 'leaf', label: 'is a leaf (no subtasks)', takes_level: false },
-  { value: 'branch', label: 'has subtasks', takes_level: false }
-]
+// The most units a condition can count.
+const MOST_UNITS = 9999
 
 // ============================================================================
 // Condition row
@@ -66,9 +45,9 @@ interface ConditionRowProps extends ConditionChoices {
 }
 
 // A yes-or-no condition shown as a two-way choice.
-function TwoWaySelect({ value, labels, on_change }: { value: boolean; labels: [string, string]; on_change: (value: boolean) => void }) {
+function TwoWaySelect({ value, labels, label, on_change }: { value: boolean; labels: [string, string]; label?: string; on_change: (value: boolean) => void }) {
   return (
-    <select value={value ? 'yes' : 'no'} onChange={(event) => on_change(event.currentTarget.value === 'yes')}>
+    <select value={value ? 'yes' : 'no'} onChange={(event) => on_change(event.currentTarget.value === 'yes')} aria-label={label}>
       <option value="yes">{labels[0]}</option>
       <option value="no">{labels[1]}</option>
     </select>
@@ -84,18 +63,123 @@ function TagHolderSelect({ value, on_change }: { value: TagHolder | undefined; o
   )
 }
 
-function DaysInput({ days, on_change }: { days: number; on_change: (days: number) => void }) {
+// Whether a tag is there, which tag it is, and on which task.
+function TagControls({ condition, on_change, tags, groups }: { condition: TagCondition; on_change: (condition: TagCondition) => void; tags: Tag[]; groups: TagGroup[] }) {
+  const plain_tags = tags.filter((tag) => !tag.rule)
+  const plain_groups = groups.filter((group) => !group.is_rule)
+
   return (
     <>
-      <input
-        className="input-xs"
-        type="number"
-        min="1"
-        value={days}
-        onChange={(event) => on_change(Math.max(1, Number(event.currentTarget.value) || 1))}
-        aria-label="Days"
+      <TwoWaySelect value={has_tag_of(condition)} labels={['has', 'does not have']} label="Has tag" on_change={(has_tag) => on_change(with_has_tag(condition, has_tag))} />
+      <select value={condition.kind} onChange={(event) => on_change(with_tag_kind(condition, event.currentTarget.value as TagCondition['kind'], tags, groups))} aria-label="Which tag">
+        {TAG_CHOICES.map(({ kind, label }) => <option key={kind} value={kind}>{label}</option>)}
+      </select>
+      {condition.kind === 'group' && (
+        <select value={condition.group_id} onChange={(event) => on_change({ ...condition, group_id: event.currentTarget.value })} aria-label="Filter group">
+          {!plain_groups.some((group) => group.id === condition.group_id) && <option value={condition.group_id}>Deleted group</option>}
+          {plain_groups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
+        </select>
+      )}
+      {condition.kind === 'tag' && (
+        <select value={condition.tag_id} onChange={(event) => on_change({ ...condition, tag_id: event.currentTarget.value })} aria-label="Tag">
+          {!plain_tags.some((tag) => tag.id === condition.tag_id) && <option value={condition.tag_id}>Deleted tag</option>}
+          {plain_tags.map((tag) => <option key={tag.id} value={tag.id}>{tag_path(tag, tags)}</option>)}
+        </select>
+      )}
+      <TagHolderSelect value={condition.held_by} on_change={(held_by) => on_change({ ...condition, held_by })} />
+    </>
+  )
+}
+
+// Where a task sits in the tree, with a number for the tests that compare its level.
+function LevelControls({ condition, on_change }: { condition: LevelRowCondition; on_change: (condition: LevelRowCondition) => void }) {
+  const takes_level = condition.kind === 'level' && ['at', 'at_least', 'at_most'].includes(condition.when)
+
+  return (
+    <>
+      <select value={level_test_of(condition)} onChange={(event) => on_change(with_level_test(condition, event.currentTarget.value as LevelTest))} aria-label="Level condition">
+        {LEVEL_CHOICES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+      </select>
+      {takes_level && (
+        <>
+          <input
+            className="input-xs"
+            type="number"
+            min="1"
+            value={condition.level}
+            onChange={(event) => on_change({ ...condition, level: Math.max(1, Math.floor(Number(event.currentTarget.value)) || 1) })}
+            aria-label="Level"
+          />
+          <span className="rule_unit">(1 is top level)</span>
+        </>
+      )}
+    </>
+  )
+}
+
+// A number of days, weeks, months or years; where any number will do, an empty or zero one is null.
+function LengthField({ label, count, unit, allow_any = false, on_change }: {
+  label: string
+  count: number | null
+  unit: CalendarUnit
+  allow_any?: boolean
+  on_change: (count: number | null, unit: CalendarUnit) => void
+}) {
+  // NumberField takes no placeholder of its own and remakes its input for each value, so the input is given one after every render.
+  function set_placeholder(holder: HTMLSpanElement | null): void {
+    if (holder && allow_any) holder.querySelector('input')!.placeholder = 'any'
+  }
+
+  // NumberField remakes its input only for a new value, so an entry that leaves the value as it was is put back here.
+  function show_saved_count(event: FocusEvent<HTMLSpanElement>): void {
+    if (event.target instanceof HTMLInputElement) event.target.value = String(count ?? '')
+  }
+
+  return (
+    <span ref={set_placeholder} onBlur={show_saved_count}>
+      <NumberField
+        label={label}
+        bare
+        value={count}
+        min={allow_any ? 0 : 1}
+        max={MOST_UNITS}
+        unit={unit}
+        units={CALENDAR_UNITS}
+        on_change={(typed) => on_change(Math.round(typed ?? 0) || (allow_any ? null : 1), unit)}
+        on_unit_change={(chosen) => on_change(count, chosen as CalendarUnit)}
       />
-      <span className="rule_unit">days</span>
+    </span>
+  )
+}
+
+// Which date, which test, and for a test within so many units, how many of which.
+function DateControls({ condition, on_change }: { condition: DateCondition; on_change: (condition: DateCondition) => void }) {
+  const takes_length = condition.when === 'within_next' || condition.when === 'within_past'
+
+  return (
+    <>
+      <select value={condition.field} onChange={(event) => on_change(with_date_field(condition, event.currentTarget.value as RuleDateField))} aria-label="Date">
+        {DATE_FIELD_CHOICES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+      </select>
+      <select value={condition.when} onChange={(event) => on_change({ ...condition, when: event.currentTarget.value as DateTest })} aria-label="Date test">
+        {date_test_choices(condition.field).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+      </select>
+      {takes_length && <LengthField label="Length" count={condition.count} unit={condition.unit} on_change={(count, unit) => on_change({ ...condition, count: count ?? 1, unit })} />}
+    </>
+  )
+}
+
+function RepeatsControls({ condition, on_change }: { condition: RepeatsCondition; on_change: (condition: RepeatsCondition) => void }) {
+  function choose(when: RepeatsCondition['when']): void {
+    on_change(when === 'every' ? { kind: 'repeats', when, count: null, unit: 'weeks' } : { kind: 'repeats', when })
+  }
+
+  return (
+    <>
+      <select value={condition.when} onChange={(event) => choose(event.currentTarget.value as RepeatsCondition['when'])} aria-label="Repeats">
+        {REPEAT_CHOICES.map((value) => <option key={value} value={value}>{value}</option>)}
+      </select>
+      {condition.when === 'every' && <LengthField label="Interval" count={condition.count} unit={condition.unit} allow_any on_change={(count, unit) => on_change({ ...condition, count, unit })} />}
     </>
   )
 }
@@ -123,70 +207,18 @@ function MatchSelect({ value, on_change }: { value: TagRule['match']; on_change:
 
 function ConditionRow({ condition, on_change, on_remove, ...choices }: ConditionRowProps) {
   const { tags, groups, tasks, relationships, rule_filters } = choices
-  const plain_tags = tags.filter((tag) => !tag.rule)
-  const plain_groups = groups.filter((group) => !group.is_rule)
-
   function controls() {
     switch (condition.kind) {
       case 'status':
         return <TwoWaySelect value={condition.is_done} labels={['is done', 'is not done']} on_change={(is_done) => on_change({ ...condition, is_done })} />
       case 'tag':
-        return (
-          <>
-            <TwoWaySelect value={condition.has_tag} labels={['is', 'is not']} on_change={(has_tag) => on_change({ ...condition, has_tag })} />
-            <select value={condition.tag_id} onChange={(event) => on_change({ ...condition, tag_id: event.currentTarget.value })} aria-label="Tag">
-              {!plain_tags.some((tag) => tag.id === condition.tag_id) && <option value={condition.tag_id}>Deleted tag</option>}
-              {plain_tags.map((tag) => (
-                <option key={tag.id} value={tag.id}>
-                  {tag_path(tag, tags)}
-                </option>
-              ))}
-            </select>
-            <TagHolderSelect value={condition.held_by} on_change={(held_by) => on_change({ ...condition, held_by })} />
-          </>
-        )
       case 'group':
-        return (
-          <>
-            <TwoWaySelect value={condition.has_tag} labels={['has a tag from', 'has no tag from']} on_change={(has_tag) => on_change({ ...condition, has_tag })} />
-            <select value={condition.group_id} onChange={(event) => on_change({ ...condition, group_id: event.currentTarget.value })} aria-label="Filter group">
-              {!plain_groups.some((group) => group.id === condition.group_id) && <option value={condition.group_id}>Deleted group</option>}
-              {plain_groups.map((group) => (
-                <option key={group.id} value={group.id}>
-                  {group.name}
-                </option>
-              ))}
-            </select>
-            <TagHolderSelect value={condition.held_by} on_change={(held_by) => on_change({ ...condition, held_by })} />
-          </>
-        )
-      case 'due':
-        return (
-          <>
-            <select value={condition.when} onChange={(event) => on_change({ ...condition, when: event.currentTarget.value as DueCondition })}>
-              {DUE_CHOICES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-            </select>
-            {condition.when === 'within_days' && <DaysInput days={condition.days} on_change={(days) => on_change({ ...condition, days })} />}
-          </>
-        )
-      case 'start':
-        return (
-          <select value={condition.when} onChange={(event) => on_change({ ...condition, when: event.currentTarget.value as StartCondition })}>
-            {START_CHOICES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        )
-      case 'completed_within':
-        return <DaysInput days={condition.days} on_change={(days) => on_change({ ...condition, days })} />
-      case 'recurring':
-        return (
-          <TwoWaySelect value={condition.is_recurring} labels={['yes', 'no']} on_change={(is_recurring) => on_change({ ...condition, is_recurring })} />
-        )
-      case 'frequency':
-        return (
-          <select value={condition.freq} onChange={(event) => on_change({ ...condition, freq: event.currentTarget.value as RepeatFrequency })} aria-label="Repeats every">
-            {FREQUENCY_CHOICES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        )
+      case 'tagged':
+        return <TagControls condition={condition} on_change={on_change} tags={tags} groups={groups} />
+      case 'date':
+        return <DateControls condition={condition} on_change={on_change} />
+      case 'repeats':
+        return <RepeatsControls condition={condition} on_change={on_change} />
       case 'filter':
         return (
           <>
@@ -201,40 +233,10 @@ function ConditionRow({ condition, on_change, on_remove, ...choices }: Condition
             </select>
           </>
         )
-      case 'subtask':
-        return (
-          <TwoWaySelect value={condition.is_subtask} labels={['is a subtask', 'is a top-level task']} on_change={(is_subtask) => on_change({ ...condition, is_subtask })} />
-        )
       case 'level':
-        return (
-          <>
-            <select value={condition.when} onChange={(event) => on_change({ ...condition, when: event.currentTarget.value as LevelCondition })} aria-label="Level condition">
-              {LEVEL_CHOICES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-            </select>
-            {LEVEL_CHOICES.find((choice) => choice.value === condition.when)?.takes_level && (
-              <>
-                <input
-                  className="input-xs"
-                  type="number"
-                  min="1"
-                  value={condition.level}
-                  onChange={(event) => on_change({ ...condition, level: Math.max(1, Math.floor(Number(event.currentTarget.value)) || 1) })}
-                  aria-label="Level"
-                />
-                <span className="rule_unit">(1 is top level)</span>
-              </>
-            )}
-          </>
-        )
+      case 'subtask':
       case 'open_subtasks':
-        return <TwoWaySelect value={condition.has_open} labels={['has some', 'has none']} on_change={(has_open) => on_change({ ...condition, has_open })} />
-      case 'tagged':
-        return (
-          <>
-            <TwoWaySelect value={condition.is_tagged} labels={['has a tag', 'has no tags']} on_change={(is_tagged) => on_change({ ...condition, is_tagged })} />
-            <TagHolderSelect value={condition.held_by} on_change={(held_by) => on_change({ ...condition, held_by })} />
-          </>
-        )
+        return <LevelControls condition={condition} on_change={on_change} />
       case 'link': {
         const link_condition = condition
         const side = condition.relationship_id === '' ? '' : `${condition.relationship_id}:${condition.direction}`
@@ -294,14 +296,16 @@ function ConditionRow({ condition, on_change, on_remove, ...choices }: Condition
 
   return (
     <li className="rule_condition">
-      <select
-        value={condition.kind}
-        onChange={(event) => on_change(default_condition(event.currentTarget.value as ConditionKind, tags, groups, rule_filters))}
-        aria-label="Condition"
-      >
-        {CONDITION_CHOICES.map(({ kind, label }) => <option key={kind} value={kind}>{label}</option>)}
-      </select>
-      {controls()}
+      <div className="rule_controls">
+        <select
+          value={offered_kind(condition.kind)}
+          onChange={(event) => on_change(default_condition(event.currentTarget.value as OfferedKind, tags, groups, rule_filters))}
+          aria-label="Condition"
+        >
+          {CONDITION_CHOICES.map(({ kind, label }) => <option key={kind} value={kind}>{label}</option>)}
+        </select>
+        {controls()}
+      </div>
       <button type="button" className="icon remove" onClick={on_remove} aria-label="Remove condition">
         ×
       </button>
@@ -333,7 +337,7 @@ function ConditionList({ rule, on_change, ...choices }: ConditionListProps) {
     on_change({ match: rule.match, conditions: rule.conditions.filter((_each, at) => at !== index) })
   }
 
-  function add_condition(kind: ConditionKind): void {
+  function add_condition(kind: OfferedKind): void {
     on_change({ match: rule.match, conditions: [...rule.conditions, default_condition(kind, choices.tags, choices.groups, choices.rule_filters)] })
   }
 

@@ -79,39 +79,46 @@ editor.
 
 A rule with no conditions matches every task. The dialog shows how many tasks match as you edit.
 
-![The rule editor: Status is not done, Filter group has no tag from Projects, Nesting is a top-level task](/assets/screenshots/rule-editor.png)
+![The rule editor: Status is not done, Tag does not have any tag from the filter group Projects, Level is top level](/assets/screenshots/rule-editor.png)
 
 ### Conditions
 
 | Condition                 | Reads as                                                                                   |
 | :------------------------ | :----------------------------------------------------------------------------------------- |
 | **Status**                | is done · is not done                                                                      |
-| **Tag**                   | is · is not *a plain tag* (including the tags inside it), *held by*                        |
-| **Filter group**          | has a tag from · has no tag from *a plain group*, *held by*                                |
-| **Due date**              | is overdue · is today · is within the next *N* days · is set · is not set                  |
-| **Start date**            | has passed · has not passed or is not set · has passed or is not set · is not set          |
-| **Completed in the last** | *N* days                                                                                   |
-| **Repeats**               | yes · no                                                                                   |
-| **Repeats every**         | day · week · month · year (every 2 weeks counts as *week*)                                 |
-| **Rule filter**           | matches · does not match *another rule tag*                                                |
-| **Nesting**               | is a subtask · is a top-level task                                                         |
-| **Level**                 | is top level · is at level · at level or deeper · at level or higher *N* (1 is top level) · is a leaf (no subtasks) · has subtasks |
-| **Open subtasks**         | has some · has none                                                                        |
-| **Tags**                  | has a tag · has no tags, *held by*                                                         |
+| **Tag**                   | has · does not have; any tag · any tag from *a filter group* · one tag (including the tags inside it); *where* |
+| **Date**                  | Due · Start: has passed · has not passed · is today · is within the next *N units* · is within the past *N units* · is set · is not set |
+|                           | Completed: is today · is within the past *N units*                                         |
+| **Repeats**               | yes · no · every *N units*, or every *any* units                                           |
+| **Level**                 | is top level · is a subtask · is at level · at level or deeper · at level or higher *N* (1 is top level) · has subtasks · has no subtasks · has open subtasks · has no open subtasks |
 | **Title contains**        | *some text* (not case-sensitive)                                                           |
 | **Relationship**          | has · has no *relationship* (or any) to any task · an open task · a chosen task            |
+| **Rule filter**           | matches · does not match *another rule tag*                                                |
 | **Condition group**       | matching all · any of *the conditions inside it*, which may include more groups            |
 
-Tag, Filter group and Tags conditions end with whose tags they read:
+Date and Repeats count in days, weeks, months or years:
+
+- **is within the next** runs from today up to and including the day that far away, so *7 days* is today and the 7 days
+  after it. **is within the past** runs back from today and leaves out the day that far away, so *7 days* is today and
+  the 6 days before it. A month or year counted from a day the target month lacks ends on that month's last day: 2 months
+  from December 31 is the end of February.
+- A due date without a time **has passed** when its day ends, and a start date without a time when its day begins. A task
+  without the date neither has passed nor has not passed. To include those, add a condition group matching *any* of the
+  test and *is not set*.
+- **Completed** reads done tasks only.
+- **Repeats every** reads the repeat as it is set, so *every 14 days* does not find a task repeating every 2 weeks. Leave the
+  number empty to find any number of the unit: *every any weeks* finds every weekly repeat, whatever its weekdays.
+
+A Tag condition ends with whose tags it reads:
 
 - **on the task or one above it** (the default): the task's own tags and those of every task above it, the same way
   sidebar filters do, so a subtask of a *Work* task counts as *Work*.
 - **on the task itself**: only the tags set on the task.
 - **on a task above it**: only the tags of its parent, its parent's parent and so on.
 
-Combine them to tell the two apart: Tags *has no tags on the task itself* and Tags *has a tag on a task above it*
-finds untagged subtasks of tagged tasks. Tag and Filter group conditions refer to plain tags and groups, so they always
-read things you set yourself.
+Combine them to tell the two apart: Tag *does not have any tag on the task itself* and Tag *has any tag on a task above
+it* finds untagged subtasks of tagged tasks. A Tag condition offers plain tags and groups only, so it always reads things
+you set yourself.
 
 To build one rule tag on another, use **Rule filter**. Placing a rule tag inside another in the sidebar does not
 combine their rules: the outer one shows its own matches and those of the tags inside it, as plain tags do. A Rule
@@ -121,10 +128,10 @@ filter condition can't name the rule tag being edited, or one whose rule already
 
 - **Next actions:** the preset *Actionable*, combined in the sidebar with a Context tag such as *Phone*.
 - **Waiting:** Relationship *has* Waits on *an open task*.
-- **Stale someday:** Status *is not done*; Due date *is not set*; Start date *is not set*.
-- **Unprioritised work:** Tag *is* Work; Filter group *has no tag from* Priority.
-- **Routines done today:** Repeats *yes*; Completed in the last *1 day*.
-- **Weekly routines:** Rule filter *matches* Routines; Repeats every *week*. Place it inside Routines in the sidebar.
-- **Urgent:** Status *is not done*, and a Condition group matching *any* of Tag *is* High and Due date *is today*.
+- **Stale someday:** Status *is not done*; Date *Due is not set*; Date *Start is not set*.
+- **Unprioritised work:** Tag *has* Work; Tag *does not have any tag from* Priority.
+- **Routines done today:** Repeats *yes*; Date *Completed is today*.
+- **Weekly routines:** Rule filter *matches* Routines; Repeats *every any weeks*. Place it inside Routines in the sidebar.
+- **Urgent:** Status *is not done*, and a Condition group matching *any* of Tag *has* High and Date *Due is today*.
 
 Limit a card on the [Reports](/user/reports/) page to a rule tag to chart only the tasks it matches.
